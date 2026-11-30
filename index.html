@@ -410,10 +410,40 @@ const REC_LIMIT = 36;
 // Besides every qualifying director's unseen films, the pool takes in the films
 // of your best-liked actors and writers — this many of each.
 const REC_ACTORS = 30, REC_WRITERS = 20;
-const REC_MIX_EVERY = 4;
-const REC_UNTRACKED_COMPLETION = 0.5/Math.log2(24+2);   // ≈0.11, see buildRecommendations
+// ...and of the directors who don't qualify yet (too few films rated) but whose
+// work you've liked, this many — a director you've seen once and loved is a lead.
+const REC_EXTRA_DIRECTORS = 30, REC_EXTRA_DIRECTOR_MIN_V = 0.3;
+// The list is picked one film at a time, and every film already picked from the
+// same director (or brought in by the same actor or writer) multiplies a
+// candidate's score by these — so a favourite still leads, but ten Scorsese
+// films no longer crowd out everyone else. Kept gentle: people watch directors
+// in runs, and 0.92/0.96 pushed those runs out of the list (forward test,
+// Nov 2026 export: 38 hits vs 48 at 0.98/0.99, which still caps ~4–6 a director).
+const REC_REPEAT_DIR = 0.98, REC_REPEAT_VIA = 0.99;
+// Added to the score of a film already on your Letterboxd watchlist: you said so.
+// 0.06 beat 0.03 on the forward test (MRR 0.245 vs 0.225); much higher and Deep
+// Cuts fills with the well-known films on the watchlist.
+const REC_WATCHLIST_BOOST = 0.06;
+// "Because you loved X": a recommendation that shares enough people with one of
+// your favourites or films rated REC_SEED_MIN_RATING+ (up to REC_SEEDS of them)
+// says so on its card. A shared director scores 3, a writer 2 and a top-billed
+// actor 1.5, plus the share of the seed's genres in common; REC_SEED_MIN_SIM
+// keeps a lone actor from being enough. It's a label, not a score: letting seeds
+// add films (about 150 per library) or lift them reached no more of the recent
+// watches eval-recs.js hides, and the lift cost hits.
+const REC_SEEDS = 40, REC_SEED_MIN_RATING = 4.5, REC_SEED_MIN_SIM = 3;
+const REC_SEED_ACTORS = 3;   // a seed's top-billed cast that counts
 // Taste weights for recommendations. Acclaim is its own axis there, so it's zero here.
 const REC_TASTE_WEIGHTS = { director:30, writer:15, actor:25, genre:20, acclaim:0 };
+// Acclaim reads a film's TMDB average against how many votes stand behind it: a
+// rating is pulled toward an ordinary REC_VA_PRIOR as if REC_VA_PRIOR_VOTES more
+// people had given that, so ten fans can't outscore ten thousand. Deep Cuts wants
+// films few people have seen, but enough have that the average means something —
+// confidence is half-way at REC_DEEP_CONF votes.
+const REC_VA_PRIOR = 3.2, REC_VA_PRIOR_VOTES = 200, REC_DEEP_CONF = 150;
+// A current-year database film counts as released once this many have rated it
+// (every 2026 film past it has an average; most below it are announcements)
+const RELEASED_MIN_VOTES = 50;
 const FILMOG_MAX_CREDITS = 150;      // cap on per-director runtime lookups
 const FILMOG_CACHE_MAX = 120;        // directors kept in localStorage
 const RANK_COLORS = ['#ffd700','#d4d4d4','#cd7f32','#9999bb'];
@@ -2469,14 +2499,17 @@ function directorIndex(){
     const i=key.lastIndexOf('||');
     const y=parseInt(key.slice(i+2),10);
     // FILM_DB stores a year but no release date, and TMDB's popularity export
-    // includes announced films. Counting only completed years is the one rule
-    // that can't recommend something that isn't out yet; it costs a handful of
-    // current-year titles. The TMDB tier has real dates and is exact.
-    if(!Number.isFinite(y)||y>=thisYear) continue;
+    // includes announced films. A film from a completed year is out; one from
+    // this year counts once RELEASED_MIN_VOTES people have rated it, which an
+    // announced film doesn't reach. (Before, every current-year film was left
+    // out: Spider-Man: Brand New Day with 7,000 votes as well as the trailers.)
+    // The TMDB tier has real dates and is exact.
+    if(!Number.isFinite(y)||y>thisYear) continue;
     // Fields: 0 director |1 writers |2 actors |3 genres |4 voteAvg |5 runtime |6 tmdbId |7 poster |8 votes.
     // Find the first eight pipes in one pass rather than splitting 60k long strings.
     const pipes=[];
     for(let j=0;j<entry.length&&pipes.length<8;j++) if(entry.charCodeAt(j)===124) pipes.push(j);
+    if(y===thisYear&&!(pipes.length>=8&&parseInt(entry.slice(pipes[7]+1),10)>=RELEASED_MIN_VOTES)) continue;
     const posterTail=pipes.length>6?entry.slice(pipes[6]+1,pipes[7]):'';
     // slice(x, undefined) runs to the end, which is exactly right for 4-field DBs
     const g=pipes.length>2?entry.slice(pipes[2]+1,pipes[3]):'';
@@ -2725,6 +2758,7 @@ async function fetchDirectorFilmography(name, apiKey, signal){
           t:normTitle(c.title), y:c.year, title:c.title,
           rt:parseInt(m.runtime,10)||0,
           va:m.vote_average?m.vote_average/2:null,   // TMDB 0-10 -> the app's 0-5
+          votes:Number.isFinite(m.vote_count)?m.vote_count:c.votes,   // acclaim in Watch Next
           g,
           poster:POSTER_RE.test(String(m.poster_path||''))?m.poster_path:null
         });
@@ -3191,7 +3225,7 @@ function blindIndex(){
     if(rt&&rt<FEATURE_MIN_RUNTIME) continue;
     const gs=p[3]?p[3].split(','):[];
     if(gs.includes('Documentary')) continue;
-    const film={title:key.slice(0,i),y,key,dir:p[0]||'',poster:POSTER_RE.test(p[7]||'')?p[7]:null};
+    const film={title:key.slice(0,i),y,key,id:parseInt(p[6],10)||0,dir:p[0]||'',poster:POSTER_RE.test(p[7]||'')?p[7]:null};
     for(const g of gs){ if(BLIND_SKIP_GENRES.has(g)) continue; const b=genres[g]||(genres[g]=[]); if(b.length<BLIND_TOP) b.push(film); }
     const d=y<BLIND_OLD_CUTOFF?0:Math.floor(y/10)*10, db=decades[d]||(decades[d]=[]);
     if(db.length<BLIND_TOP) db.push(film);
@@ -3202,7 +3236,7 @@ function blindSpots(){ return libMemo('blind',computeBlindSpots,blindIndex()); }
 function computeBlindSpots(){
   const idx=blindIndex(), seen=librarySeenIndex();
   const score=(label,list,kind,key)=>{
-    const unseen=list.filter(f=>!isSeenIn(seen,{name:f.title,year:f.y}));
+    const unseen=list.filter(f=>!isSeenIn(seen,{name:f.title,year:f.y},f.id));   // DB years, so the id too
     return {label,kind,key,total:list.length,seen:list.length-unseen.length,pct:list.length?Math.round((list.length-unseen.length)/list.length*100):0,unseen};
   };
   const by=(a,b)=>a.pct-b.pct||a.label.localeCompare(b.label);
@@ -3911,8 +3945,9 @@ function peopleIndex(actors,writers){
     const hitW=writF?writF.split(',').filter(n=>wantW.has(n)):[];
     if(!hitA.length&&!hitW.length) continue;
     const i=key.lastIndexOf('||'), y=parseInt(key.slice(i+2),10);
-    if(!Number.isFinite(y)||y>=thisYear) continue;   // same "released" rule as directorIndex
+    if(!Number.isFinite(y)||y>thisYear) continue;   // same "released" rule as directorIndex
     const p=entry.split('|');
+    if(y===thisYear&&!(parseInt(p[8],10)>=RELEASED_MIN_VOTES)) continue;
     const g=p[3]||'', title=key.slice(0,i), va=parseFloat(p[4]), rt=parseInt(p[5],10)||0;
     const film={t:normTitle(title),y,title,key,g,rt,rank,va:Number.isFinite(va)?va:null,poster:POSTER_RE.test(p[7]||'')?p[7]:null,doc:g.split(',').indexOf('Documentary')>=0};
     const add=(n,role,bill)=>{ if(!out.has(n)) out.set(n,[]); out.get(n).push(Object.assign({role,bill},film)); };
@@ -3935,12 +3970,14 @@ function candidateData(f,director){
   return {director,writers:[],actors:[],genres:f.g?f.g.split(','):[],voteAvg:f.va||null,runtime:f.rt||0,poster:f.poster||null};
 }
 
-function buildRecommendations(mode){
+// `limit` defaults to the page's list length; eval-recs.js asks for the whole pool.
+function buildRecommendations(mode,limit=REC_LIMIT){
   const w=REC_MODES[mode]||REC_MODES.balanced;
   const dbSize=Object.keys(FILM_DB).length||1;
   const wSum=(w.affinity+w.completion+w.acclaim)||1;
   const taste=buildTasteProfile();
   const seenIdx=librarySeenIndex();
+  const wlIdx=watchlistIndex();
   const ag=STATE._activeGenre;
   const cands=new Map();
 
@@ -3950,7 +3987,10 @@ function buildRecommendations(mode){
   const add=(f,info)=>{
     if(!inGenre(f.g)||!inDecade(f.y)||isHidden(f.title,f.y)) return;
     const k=f.t+'#'+f.y, prev=cands.get(k);
-    if(prev){ if(info.cov&&!prev.cov) Object.assign(prev,info); else if(info.via&&!prev.via) prev.via=info.via; return; }
+    if(prev){
+      if(info.cov&&!prev.cov) Object.assign(prev,info); else if(info.via&&!prev.via) prev.via=info.via;
+      return;
+    }
     cands.set(k,Object.assign({f},info));
   };
 
@@ -3960,22 +4000,47 @@ function buildRecommendations(mode){
     for(const f of cov.missing) add(f,{director:d.name,cov});
   });
 
+  const seeds=recSeeds();
+  const uniq=a=>[...new Set(a)].sort();
+  let idx=null;
   if(STATE.recPeople){
     const liked=(map,n)=>[...map.entries()].filter(([,e])=>e.count>=2&&e.v>=0.25).sort((a,b)=>b[1].v-a[1].v).slice(0,n).map(([name])=>name);
-    const idx=peopleIndex(liked(taste.actor,REC_ACTORS),liked(taste.writer,REC_WRITERS));
+    const likedA=liked(taste.actor,REC_ACTORS), likedW=liked(taste.writer,REC_WRITERS);
+    // One pass over the database for both: the people you like and the people
+    // in the films you loved. Sorted, so the memo holds while neither moves.
+    idx=peopleIndex(uniq([...likedA,...seeds.flatMap(x=>x.actors)]),uniq([...likedW,...seeds.flatMap(x=>x.writers)]));
+    const likedSet=new Set([...likedA,...likedW]);
     for(const [name,films] of idx){
-      for(const f of films){
-        if(f.role==='actor'&&f.bill>=TOP_ACTORS) continue;   // a cameo isn't their film
-        if(!isFeature(f)||isSeenIn(seenIdx,{name:f.title,year:f.y})) continue;
-        add(f,{via:{name,role:f.role}});
-      }
+      if(!likedSet.has(name)) continue;   // there for a seed only
+      // How much of their work is left, counted before the genre and decade
+      // filters, so completion reads the same under any filter
+      const theirs=films.filter(f=>!(f.role==='actor'&&f.bill>=TOP_ACTORS)&&isFeature(f));   // a cameo isn't their film
+      const unseen=theirs.filter(f=>!isSeenIn(seenIdx,{name:f.title,year:f.y}));
+      const e=(theirs[0]&&theirs[0].role==='writer'?taste.writer:taste.actor).get(name);
+      const via0={name,role:theirs[0]?theirs[0].role:'actor',left:unseen.length,seen:e?e.count:0};
+      for(const f of unseen) add(f,{via:Object.assign({},via0,{role:f.role})});
+    }
+    // Directors short of qualifying, by how much you liked what you saw
+    const qualified=new Set(STATE.directors.map(d=>d.name)), dIdx=directorIndex();
+    const extra=[...taste.dir.entries()].filter(([n,e])=>!qualified.has(n)&&e.v>=REC_EXTRA_DIRECTOR_MIN_V&&dIdx[n])
+      .sort((a,b)=>b[1].v-a[1].v).slice(0,REC_EXTRA_DIRECTORS);
+    for(const [name,e] of extra){
+      const theirs=dIdx[name].filter(isFeature);
+      const unseen=theirs.filter(f=>!isSeenIn(seenIdx,{name:f.title,year:f.y}));
+      const via={name,role:'director',left:unseen.length,seen:e.count};
+      for(const f of unseen) add(f,{via});
     }
   }
+  // Label what's in the pool with the loved film it's closest to
+  tagSeeded(seeds,idx||peopleIndex(uniq(seeds.flatMap(x=>x.actors)),uniq(seeds.flatMap(x=>x.writers))),cands);
 
   const scored=[];
   for(const c of cands.values()){
     const f=c.f;
     const d=candidateData(f,c.director);
+    if(d.tmdbId&&seenIdx.ids&&seenIdx.ids.has(d.tmdbId)) continue;   // logged under another year
+    // TV films and specials (A West Wing Special…) aren't what this list is for
+    if((d.genres||[]).indexOf('TV Movie')>=0||(f.g||'').split(',').indexOf('TV Movie')>=0) continue;
     // The director whose filmography put it here; otherwise the co-director you rank
     const dirName=c.director||dirsOf(d).find(n=>dirByName(n))||d.director||null;
     const dd=dirName?dirByName(dirName):null;
@@ -3985,23 +4050,23 @@ function buildRecommendations(mode){
     const remaining=inCov?cov.missing.length:null;
     // Being close to done is two things: far along, and few left to go.
     // log2 keeps "3 left of 30" meaningfully ahead of "20 left of 40".
-    // A film outside every tracked filmography scores like one you haven't started
-    // (0% seen, a couple of dozen to go) — not zero, which kept every actor- and
-    // writer-sourced pick out of the Balanced list entirely.
-    const completion=inCov?0.5*(cov.pct/100)+0.5*(1/Math.log2(remaining+2)):REC_UNTRACKED_COMPLETION;
-    // Films absent from the DB aren't in TMDB's top films, so they're genuinely niche
-    const pop=Number.isFinite(f.rank)?1-f.rank/dbSize:0.15;
+    // A film outside every tracked filmography is scored on the filmography of the
+    // actor or writer who brought it in, the same way: how much of their work
+    // you've seen, and how much is left.
+    const v=c.via;
+    const viaPct=v&&v.left>=0?v.seen/((v.seen+v.left)||1):0;
+    const completion=inCov?0.5*(cov.pct/100)+0.5*(1/Math.log2(remaining+2))
+      :v?0.5*viaPct+0.5*(1/Math.log2(v.left+2)):0;
     const va=f.va||d.voteAvg||null;
-    const q=va?Math.min(1,va/5):null;
-    const acclaim=w.invert
-      ? (q!=null?0.5*(1-pop)+0.5*q:1-pop)     // obscure, but still good
-      : (q!=null?0.65*pop+0.35*q:pop);
+    const {fame:pop,q,deep}=recAcclaim(va,recVotes(f,d),f.rank,f.y,dbSize);
+    const acclaim=w.invert?0.5*deep+0.5*q:0.5*pop+0.5*q;   // obscure but good, or famous and good
     const dFull=Object.assign({},d,{director:dirName,voteAvg:va});
     const s=scoreWatchlistFilm(dFull,taste,REC_TASTE_WEIGHTS);
     scored.push({title:f.title,year:f.y,genres:f.g||'',va,rank:f.rank,pop,runtime:d.runtime||f.rt||0,poster:f.poster||d.poster||null,
-      director:dirName,dirRank:dd?STATE.directors.indexOf(dd)+1:null,via:c.via||null,
+      director:dirName,dirRank:dd?STATE.directors.indexOf(dd)+1:null,via:c.via||null,seed:c.seed||null,
       remaining,covPct:inCov?cov.pct:null,covSeen:inCov?cov.seen:null,covTotal:inCov?cov.total:null,
-      exact:inCov&&cov.source==='tmdb',d:dFull,s,completion,acclaim});
+      exact:inCov&&cov.source==='tmdb',d:dFull,s,completion,acclaim,
+      onWatchlist:!!wlIdx&&isSeenIn(wlIdx,{name:f.title,year:f.y})});
   }
   // Taste totals sit in a narrow band, so spread them over 0..1 before blending,
   // or the affinity axis would barely move the ranking.
@@ -4009,19 +4074,129 @@ function buildRecommendations(mode){
   for(const r of scored){ lo=Math.min(lo,r.s.total); hi=Math.max(hi,r.s.total); }
   for(const r of scored){
     r.affinity=hi>lo?(r.s.total-lo)/(hi-lo):0.5;
-    r.score=(w.affinity*r.affinity+w.completion*r.completion+w.acclaim*r.acclaim)/wSum;
+    r.score=(w.affinity*r.affinity+w.completion*r.completion+w.acclaim*r.acclaim)/wSum
+      +(r.onWatchlist?REC_WATCHLIST_BOOST:0);
   }
+  return diversify(scored,limit);
+}
+
+// Greedy pick: the best film left after discounting for the directors and the
+// actors or writers already on the list. `r.score` stays the film's own score.
+function diversify(scored,limit){
   scored.sort((a,b)=>b.score-a.score);
-  // Films by directors you already love out-score anything whose only tie is an
-  // actor, so a pure sort left the actor/writer pool invisible outside Deep Cuts.
-  // Every REC_MIX_EVERY-th slot goes to the best of that pool instead.
-  const tracked=scored.filter(r=>r.covTotal!=null), other=scored.filter(r=>r.covTotal==null);
-  const out=[];
-  while(out.length<REC_LIMIT&&(tracked.length||other.length)){
-    const slotForOther=(out.length+1)%REC_MIX_EVERY===0;
-    out.push((slotForOther&&other.length)||!tracked.length?other.shift():tracked.shift());
+  const dirN=new Map(), viaN=new Map(), out=[];
+  const left=scored.slice();
+  while(out.length<limit&&left.length){
+    let bi=0, bv=-Infinity;
+    for(let i=0;i<left.length;i++){
+      const r=left[i];
+      // Sorted by raw score, and the discount only lowers it: nothing further
+      // down can beat what we have once its raw score is below the best so far
+      if(r.score<=bv) break;
+      const v=r.score*Math.pow(REC_REPEAT_DIR,dirN.get(r.director)||0)*Math.pow(REC_REPEAT_VIA,r.via?(viaN.get(r.via.name)||0):0);
+      if(v>bv){ bv=v; bi=i; }
+    }
+    const r=left.splice(bi,1)[0];
+    out.push(r);
+    if(r.director) dirN.set(r.director,(dirN.get(r.director)||0)+1);
+    if(r.via) viaN.set(r.via.name,(viaN.get(r.via.name)||0)+1);
   }
   return out;
+}
+
+// The films you loved most, with the people and genres that link them to others:
+// your Letterboxd favourites first, then by rating. Memoized with the library.
+function recSeeds(){ return libMemo('recSeeds',computeRecSeeds,STATE._favorites,REC_SEEDS,REC_SEED_MIN_RATING); }
+function computeRecSeeds(){
+  const films=STATE._films||[], fd=STATE._filmData||{};
+  const favs=new Set(STATE._favorites||[]);
+  const picks=films.filter(f=>favs.has(f.name+'||'+f.year)||f.rating>=REC_SEED_MIN_RATING)
+    .sort((a,b)=>(favs.has(b.name+'||'+b.year)-favs.has(a.name+'||'+a.year))||(b.rating-a.rating))
+    .slice(0,REC_SEEDS);
+  const out=[];
+  for(const f of picks){
+    const d=fd[f.name+'||'+f.year];
+    if(!d) continue;
+    const dirs=dirsOf(d);
+    out.push({title:f.name,year:f.year,rating:f.rating,dirs,
+      writers:(d.writers||[]).filter(n=>!dirs.includes(n)),
+      actors:(d.actors||[]).slice(0,REC_SEED_ACTORS),genres:d.genres||[]});
+  }
+  return out;
+}
+
+// Tags each candidate already in `cands` that shares enough of a seed's people
+// with the seed it shares the most with. `idx` is peopleIndex over (at least)
+// the seeds' actors and writers.
+function tagSeeded(seeds,idx,cands){
+  const dIdx=directorIndex();
+  for(const s of seeds){
+    const hits=new Map();   // film key → {f,sim}
+    const hit=(f,pts)=>{
+      const k=f.t+'#'+f.y;
+      const h=hits.get(k)||hits.set(k,{f,sim:0}).get(k);
+      h.sim+=pts;
+    };
+    // A person counts once per film, whichever of their credits found it
+    for(const n of s.dirs) for(const f of dIdx[n]||[]) hit(f,3);
+    const seen=new Set();
+    for(const n of s.writers) for(const f of idx.get(n)||[]) if(f.role==='writer'&&!seen.has(n+'#'+f.key)){ seen.add(n+'#'+f.key); hit(f,2); }
+    for(const n of s.actors) for(const f of idx.get(n)||[]) if(f.role==='actor'&&f.bill<TOP_ACTORS&&!seen.has(n+'#'+f.key)){ seen.add(n+'#'+f.key); hit(f,1.5); }
+    for(const {f,sim} of hits.values()){
+      if(f.y===s.year&&normTitle(f.title)===normTitle(s.title)) continue;   // the seed itself
+      const g=f.g?f.g.split(','):[];
+      const total=sim+(s.genres.length?g.filter(x=>s.genres.includes(x)).length/s.genres.length:0);
+      const c=total>=REC_SEED_MIN_SIM&&cands.get(f.t+'#'+f.y);
+      if(c&&(!c.seed||total>c.seed.sim)) c.seed={title:s.title,year:s.year,rating:s.rating,sim:total};
+    }
+  }
+}
+
+// Your Letterboxd watchlist, by normalized title, in librarySeenIndex's shape.
+// Kept off the watchlist object itself, which is saved with the session.
+const _wlIdx=new WeakMap();
+function watchlistIndex(){
+  const wl=STATE._watchlist;
+  if(!wl||!wl.films||!wl.films.length) return null;
+  let idx=_wlIdx.get(wl.films);
+  if(idx) return idx;
+  idx=new Map();
+  for(const f of wl.films){ const t=normTitle(f.name); if(!t) continue; if(!idx.has(t)) idx.set(t,[]); idx.get(t).push(f.year); }
+  _wlIdx.set(wl.films,idx);
+  return idx;
+}
+
+// A candidate's all-time TMDB votes: the filmography entry's own count, else the
+// lookup's, else the database row's. null when nobody knows.
+function recVotes(f,d){
+  if(Number.isFinite(f.votes)) return f.votes;
+  if(Number.isFinite(d.votes)) return d.votes;
+  if(d.tmdbId){ const v=voteIndex().byId.get(d.tmdbId); if(Number.isFinite(v)) return v; }
+  return null;
+}
+
+// The three acclaim readings, each 0..1:
+//   fame  — how widely seen, on the niche score's log scale of votes (so the gap
+//           between 500 and 5,000 votes counts as much as 5,000 to 50,000), with
+//           recent films' votes scaled up the same way. Ranking by position in a
+//           59,798-film database put nearly every candidate between 0.85 and 0.95.
+//   q     — the average, shrunk by its vote count: 3.0★ is 0, 4.2★ is 1. Unrated
+//           films sit at the prior, below most of what a favourite director made.
+//   deep  — obscure, scaled by confidence, so it peaks at a few hundred to a few
+//           thousand votes rather than at films nobody has rated.
+function recAcclaim(va,votes,rank,year,dbSize){
+  const idx=voteIndex();
+  const inDB=Number.isFinite(rank);
+  // A film missing from the database has under 100 votes (see the niche score)
+  const n=votes!=null?votes:inDB?null:NICHE_LO;
+  const fame=n!=null
+    ? 1-filmObscurity(n*(idx.boost.get(year)||1))
+    : 1-Math.log(rank+1)/Math.log(dbSize+1);   // a database without the vote column
+  const nq=n!=null?n:REC_VA_PRIOR_VOTES;
+  const vaS=va>0?(va*nq+REC_VA_PRIOR*REC_VA_PRIOR_VOTES)/(nq+REC_VA_PRIOR_VOTES):REC_VA_PRIOR;
+  const q=Math.max(0,Math.min(1,(vaS-3.0)/1.2));
+  const deep=Math.min(1,2*(1-fame)*nq/(nq+REC_DEEP_CONF));
+  return {fame,q,deep};
 }
 
 function setRecPeople(on){ STATE.recPeople=!!on; renderRecsPanel(); }
@@ -4037,6 +4212,7 @@ function recCardHTML(r,i,gMean,showPosters){
   const chip=(txt,col,tip)=>`<span title="${esc(tip||'')}" style="background:${col}14;border:1px solid ${col}33;color:${col};border-radius:20px;padding:2px 9px;font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
   const chips=[];
   if(r.remaining!=null&&r.remaining<=3&&r.remaining>1) chips.push(chip(`${r.remaining} from complete`,'#4a9a6a'));
+  if(r.onWatchlist) chips.push(chip('📋 On your watchlist','#6f9fd8','Already on your Letterboxd watchlist'));
   if(r.dirRank&&r.dirRank<=4) chips.push(chip(`Your #${r.dirRank} director`,ac));
   chips.push(...tasteChips(r.s,r.d,r.title,r.year,gMean,chip));
   if(Number.isFinite(r.rank)&&r.rank<2500) chips.push(chip('Popular','#c8a840'));
@@ -4045,7 +4221,10 @@ function recCardHTML(r,i,gMean,showPosters){
   // Shown whenever an actor or writer brought the film in, even when the
   // director's coverage bar is there too — both reasons are worth a line.
   const viaLine=r.via
-    ? `<div style="color:#9595aa;font-size:11px;margin-bottom:10px">Because you like ${personLinkHTML(r.via.name,`${r.via.role==='actor'?'🎭':'✍️'} <span style="color:#c8c0b0;text-decoration:underline;text-decoration-color:#c8c0b055;text-underline-offset:2px">${esc(r.via.name)}</span>`)}</div>`
+    ? `<div style="color:#9595aa;font-size:11px;margin-bottom:10px">Because you like ${personLinkHTML(r.via.name,`${r.via.role==='actor'?'🎭':r.via.role==='director'?'🎬':'✍️'} <span style="color:#c8c0b0;text-decoration:underline;text-decoration-color:#c8c0b055;text-underline-offset:2px">${esc(r.via.name)}</span>`)}</div>`
+    : '';
+  const seedLine=r.seed
+    ? `<div style="color:#9595aa;font-size:11px;margin-bottom:${r.via?4:10}px">Because you loved <span style="color:#c8c0b0">${esc(r.seed.title)}</span>${r.seed.rating>0?` <span style="color:#c8a840">${starsText(r.seed.rating)}</span>`:''}</div>`
     : '';
   return `<div class="card" style="border:1px solid ${ac}22">
     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:6px">
@@ -4061,7 +4240,7 @@ function recCardHTML(r,i,gMean,showPosters){
     </div>
     <div style="height:3px;background:#1a1a2a;border-radius:2px;overflow:hidden;margin-bottom:10px">
       <div style="height:100%;width:${r.covPct}%;background:linear-gradient(90deg,${ac}88,${ac});border-radius:2px"></div>
-    </div>`:''}${viaLine}
+    </div>`:''}${seedLine}${viaLine}
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">${chips.join('')}</div>
     ${providerSlotHTML(r.title,r.year,r.d.tmdbId)}
     <div style="display:flex;gap:14px;flex-wrap:wrap">
@@ -4167,10 +4346,42 @@ const clamp1=v=>Math.max(-1,Math.min(1,v));
 
 // lift is your mean rating above your own overall average, shrunk toward zero by
 // `prior` phantom films — so one 5★ rating reads as a hint and ten as a verdict.
-function tasteEntry(films,gMean,prior){
-  let sum=0,n=0;
-  for(const f of films) if(f.rating>0){ sum+=f.rating-gMean; n++; }
-  return {count:films.length,rated:n,avg:n?sum/n+gMean:0,lift:sum/(n+prior)};
+// `rw`, when given, weighs each rating by how recently you watched the film (see
+// recencyWeights): lift follows where your taste is now. avg stays the plain
+// average, since the page shows it as "you rate them X".
+function tasteEntry(films,gMean,prior,rw){
+  let sum=0,n=0,wsum=0,wn=0;
+  for(const f of films) if(f.rating>0){
+    const w=rw?rw(f):1;
+    sum+=f.rating-gMean; n++; wsum+=w*(f.rating-gMean); wn+=w;
+  }
+  return {count:films.length,rated:n,avg:n?sum/n+gMean:0,lift:wsum/(wn+prior)};
+}
+
+// How much a rating counts toward your taste, by when you last watched the film:
+// a full vote now, halving every TASTE_RECENT_HALF_LIFE_DAYS toward a floor of
+// TASTE_RECENT_FLOOR, so a 2019 verdict still counts but this year's count more.
+// Last watched is the latest diary entry, or failing that the day you rated it;
+// a film with neither sits at REWATCH_UNDATED_DAYS. A floor of 1 turns it off —
+// and off it is: on the November 2026 exports (eval-recs.js) every setting tried,
+// floors 0.1-0.5 and half-lives of one and two years, ranked recent watches no
+// better than plain ratings (MRR 0.277-0.310 against 0.320). Kept for a re-test
+// as libraries grow.
+const TASTE_RECENT_HALF_LIFE_DAYS = 730, TASTE_RECENT_FLOOR = 1;
+function recencyWeights(){
+  if(TASTE_RECENT_FLOOR>=1) return null;
+  const idx=lastWatchedIndex(), memo=new Map(), now=Date.now();
+  return f=>{
+    const k=f.name+'||'+f.year;
+    let w=memo.get(k);
+    if(w===undefined){
+      const date=lastWatchedOf(idx,f), t=date?Date.parse(date+'T00:00:00'):NaN;
+      const days=Number.isFinite(t)?Math.max(0,(now-t)/86400000):REWATCH_UNDATED_DAYS;
+      w=TASTE_RECENT_FLOOR+(1-TASTE_RECENT_FLOOR)*Math.pow(0.5,days/TASTE_RECENT_HALF_LIFE_DAYS);
+      memo.set(k,w);
+    }
+    return w;
+  };
 }
 
 // Library-derived values are cached until the library changes. Watch Next asked
@@ -4195,6 +4406,7 @@ function computeTasteProfile(){
   let gMean=STATE._globalMean??3.5, matched=0;
   const byGenre={};
   const films=STATE._films, fd=STATE._filmData;
+  const rw=recencyWeights();
   if(films&&fd){
     const maps=buildPersonMaps(films,fd);   // unfiltered, and honours TOP_ACTORS
     byDir=maps.byDir; byWriter=maps.byWriter; byActor=maps.byActor; gMean=maps.globalMean;
@@ -4210,7 +4422,7 @@ function computeTasteProfile(){
   const people=map=>{
     const out=new Map();
     for(const name in map){
-      const e=tasteEntry(map[name],gMean,TASTE_PRIOR_PERSON);
+      const e=tasteEntry(map[name],gMean,TASTE_PRIOR_PERSON,rw);
       e.v=clamp1(0.7*clamp1(e.lift)+0.3*Math.min(1,Math.log2(e.count+1)/4));
       out.set(name,e);
     }
@@ -4218,7 +4430,7 @@ function computeTasteProfile(){
   };
   const genre=new Map();
   for(const g in byGenre){
-    const e=tasteEntry(byGenre[g],gMean,TASTE_PRIOR_GENRE);
+    const e=tasteEntry(byGenre[g],gMean,TASTE_PRIOR_GENRE,rw);
     e.share=matched?e.count/matched:0;
     e.v=clamp1(0.7*clamp1(e.lift/0.75)+0.3*Math.min(1,e.share/0.3));
     genre.set(g,e);
@@ -4261,9 +4473,17 @@ function computeLibrarySeenIndex(){
   (STATE._films||[]).forEach(add);
   (STATE._diary||[]).forEach(add);
   if(!STATE._films) [STATE._byDir,STATE._byWriter,STATE._byActor].forEach(m=>{ for(const k in (m||{})) m[k].forEach(add); });
+  // The TMDB ids of what you've logged, too. A cut Letterboxd dates by its first
+  // showing and TMDB by its release — Kill Bill: The Whole Bloody Affair is 2004 on
+  // one and 2011 on the other — slips past the one-year title check, but its id
+  // is the same on both sides.
+  idx.ids=new Set();
+  for(const k in STATE._filmData||{}){ const d=STATE._filmData[k]; if(d&&d.tmdbId) idx.ids.add(d.tmdbId); }
   return idx;
 }
-function isSeenIn(idx,f){
+// `tmdbId`, when the candidate has one, also catches a logged film filed under another year
+function isSeenIn(idx,f,tmdbId){
+  if(tmdbId&&idx.ids&&idx.ids.has(tmdbId)) return true;
   const ys=idx.get(normTitle(f.name));
   return !!ys&&ys.some(y=>!Number.isFinite(y)||!Number.isFinite(f.year)||Math.abs(y-f.year)<=1);
 }
