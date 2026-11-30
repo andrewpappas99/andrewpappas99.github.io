@@ -366,9 +366,6 @@ let WRITERS_SKIP_DIRECTED = false;
 // v5 stores [title, year, runtime, voteAvg, genres] and derives the match key from
 // the title, so changing normalization can never desync from cached records.
 const FILMOG_CACHE_KEY = 'cmr_filmog_v5';
-// Points (on the 0-100 card scale) added to a director whose feature filmography
-// you've fully seen. Flat rather than proportional, so it breaks near-ties without
-// lifting a mid-table director past someone you clearly rate higher.
 
 // ─── Watchlist ranking ────────────────────────────────────────────────────────
 // A watchlist film is scored on how its people and genres have landed with you
@@ -405,9 +402,9 @@ const WL_MAX_FILMS = 3000;   // Letterboxd watchlists can be long; beyond this i
 //   completion — how near you are to finishing them (far along AND few left)
 //   acclaim    — the film's own standing (TMDB popularity rank + rating)
 const REC_MODES = {
-  balanced:      {label:'Balanced',      icon:'🎯', hint:'A bit of everything',            affinity:.40, completion:.30, acclaim:.30, invert:false, mix:true},
-  essentials:    {label:'Essentials',    icon:'⭐', hint:'The famous ones you have missed', affinity:.30, completion:.10, acclaim:.60, invert:false, mix:true},
-  deepcuts:      {label:'Deep Cuts',     icon:'🔦', hint:'Obscure films by people you love', affinity:.50, completion:.15, acclaim:.35, invert:true, mix:true}
+  balanced:      {label:'Balanced',      icon:'🎯', hint:'A bit of everything',            affinity:.40, completion:.30, acclaim:.30, invert:false},
+  essentials:    {label:'Essentials',    icon:'⭐', hint:'The famous ones you have missed', affinity:.30, completion:.10, acclaim:.60, invert:false},
+  deepcuts:      {label:'Deep Cuts',     icon:'🔦', hint:'Obscure films by people you love', affinity:.50, completion:.15, acclaim:.35, invert:true}
 };
 const REC_LIMIT = 36;
 // Besides every qualifying director's unseen films, the pool takes in the films
@@ -424,7 +421,6 @@ const CAT_LABELS  = { directors:'Directors', writers:'Writers', actors:'Actors' 
 const CAT_ICONS   = { directors:'🎬', writers:'✍️', actors:'🎭' };
 const CATS        = ['directors','writers','actors'];   // scored person categories
 const TABS        = [...CATS,'films','recs','takes','history']; // + recommendations, hot takes and the diary timeline
-const TMDB_GENRES = {28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller',10752:'War',37:'Western',10770:'TV Movie'};
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 // Same list build-db.js uses; hoisted so it isn't rebuilt on every film lookup
 const WRITING_JOBS = new Set(['Screenplay','Writer','Story','Original Story','Script','Adaptation']);
@@ -522,6 +518,10 @@ function parseDBEntry(entry){
 const POSTER_RE=/^\/[A-Za-z0-9_-]{6,80}\.(jpg|png|webp)$/;
 const POSTER_BASE='https://image.tmdb.org/t/p/';
 function posterURL(path,size){ return POSTER_RE.test(String(path||''))?POSTER_BASE+(size||'w154')+path:''; }
+// Every director of a film. Data from before co-directors carries only `director`.
+function dirsOf(d){ return d?(Array.isArray(d.directors)&&d.directors.length?d.directors:(d.director?[d.director]:[])):[]; }
+function dirsLabel(names){ return names.length<3?names.join(' & '):names.slice(0,-1).join(', ')+' & '+names[names.length-1]; }
+
 // A small poster for a card row. Posters come with the built-in database (and
 // with TMDB lookups), so a database built before them, a session remembered from
 // one, or a network that blocks image.tmdb.org leaves a page with none — and a
@@ -529,10 +529,6 @@ function posterURL(path,size){ return POSTER_RE.test(String(path||''))?POSTER_BA
 // its films has a poster: none → `show` is false and the column is left out
 // entirely, the layout from before posters; some → the rows without one get a
 // quiet monogram tile so the column still lines up.
-// Every director of a film. Data from before co-directors carries only `director`.
-function dirsOf(d){ return d?(Array.isArray(d.directors)&&d.directors.length?d.directors:(d.director?[d.director]:[])):[]; }
-function dirsLabel(names){ return names.length<3?names.join(' & '):names.slice(0,-1).join(', ')+' & '+names[names.length-1]; }
-
 function posterHTML(path,title,w,show){
   if(show===false) return '';
   w=w||40;
@@ -697,11 +693,6 @@ function fuzzyDBMatch(film){
 }
 const AMBIGUOUS_YEARS=3;
 
-function lookupFuzzyFromDB(film){
-  const m=fuzzyDBMatch(film);
-  return m?m.data:null;
-}
-
 // ─── State ────────────────────────────────────────────────────────────────────
 const STATE = { userName:'', selectedFiles:[], currentCat:'directors',
   directors:[], writers:[], actors:[], genres:[],
@@ -764,7 +755,7 @@ function updateConfigBadge(){
   const note=dbHealthNote();
   // Read off the database itself — the copy said ~10,000 long after it held 28,000+
   const sizeNote=document.getElementById('db-size-note');
-  if(sizeNote) sizeNote.textContent=dbSize?`the ${dbSize.toLocaleString()} most popular films`:_coreDone?'no films yet (film-db.js is missing)':'the most popular films';
+  if(sizeNote) sizeNote.textContent=dbSize?`the ${dbSize.toLocaleString()} most popular films`:_coreDone?'no films yet (film-db-core.js is missing)':'the most popular films';
   const warn=note?`<span style="color:#998870;font-size:11px;margin-left:8px" title="${esc(note)}">⚠ ${esc(note)}</span>`:'';
   if(!dbSize&&!_coreDone){
     el.innerHTML='<span style="color:#9595aa;font-size:11px;margin-left:6px">● Loading the film database…</span>';
@@ -1119,7 +1110,7 @@ async function lookupOneTMDB(film, apiKey, signal){
   const director=directors[0]||null;
   const writers=[...new Set(crew.filter(c=>WRITING_JOBS.has(c.job)).map(c=>c.name))].slice(0,3);
   const actors=cast.slice(0,10).map(c=>c.name); // store top 10, slice at scoring time per TOP_ACTORS setting
-  // Names from the payload rather than genre_ids through TMDB_GENRES. That table
+  // Names from the payload rather than genre_ids through a local table. The table
   // called 878 "Sci-Fi" where the built-in DB stores TMDB's own "Science Fiction",
   // so a library drawing on both tiers listed the genre twice and split its count.
   const genres=(det.genres||[]).map(g=>g.name).filter(Boolean);
@@ -1234,21 +1225,6 @@ async function rematchMisses(){
   window.scrollTo(0,y);
   showToast(`${n} more film${n!==1?'s':''} matched by the updated film database`);
   return n;
-}
-
-// Phase 2 runs after the results are already on screen (see runBackgroundLookups),
-// so this is only used by callers that need everything in one go.
-async function fetchCrewHybrid(films, apiKey, onProg, signal){
-  const {filmData,misses,todo}=lookupFilmsInDB(films);
-  if(apiKey&&todo.length){
-    onProg(10,`Built-in DB: ${films.length-misses.length} matched — checking ${todo.length} on TMDB…`);
-    const tmdbData=await fetchCrewTMDB(todo,apiKey,onProg,signal);
-    if(signal?.aborted) return null;
-    if(tmdbData) Object.assign(filmData,tmdbData);
-  }
-  STATE._missList=misses.filter(f=>!filmData[f.name+'||'+f.year]).map(f=>({name:f.name,year:f.year}));
-  STATE._dbMisses=STATE._missList.length;
-  return Object.keys(filmData).length?filmData:null;
 }
 
 // The unmatched list is kept so the banner can name the films rather than only
@@ -1461,7 +1437,8 @@ function rematchSaved(){
 }
 function applySavedData(d){
   if(!d||typeof d!=='object') throw new Error('Invalid cache file.');
-  if(!d.version||!d.directors) throw new Error('Invalid cache file.');
+  // v11 saves leave the scored lists out when they carry films and filmData
+  if(!d.version||!(d.directors||(d.films&&d.filmData))) throw new Error('Invalid cache file.');
   STATE.userName=typeof d.userName==='string'?d.userName.slice(0,40):'';
   STATE.lbUser=cleanLbUser(d.lbUser); STATE.lbSyncedAt=Number.isFinite(d.lbSyncedAt)?d.lbSyncedAt:0; STATE._lbSync=null;
   STATE.genres=d.genres||[];
@@ -2282,7 +2259,8 @@ document.addEventListener('visibilitychange',()=>{
 // ─── Cache Export ─────────────────────────────────────────────────────────────
 function buildSavePayload(){
   return {
-    version:10,  // 10 = adds scoring weights, watchlist weights and rec source
+    version:11,  // 11 = drops the scored people lists whenever films + filmData are saved
+                 // 10 = adds scoring weights, watchlist weights and rec source
                  // 9 = adds the watchlist and the 100% filmography bonus
                  // 8 = adds rating dates, which mark a film as already seen
                  // 7 = carries dated diary viewings for the history page
@@ -2298,9 +2276,10 @@ function buildSavePayload(){
     writersSkipDirected:WRITERS_SKIP_DIRECTED,
     // Exact TMDB filmographies — expensive to fetch, so carry them along
     filmog:STATE._filmog||{},
-    directors:STATE.directors,
-    writers:STATE.writers,
-    actors:STATE.actors,
+    // A save with films and filmData is re-scored on load, so the scored lists were
+    // never read back — and they were half the file. Only a library restored from a
+    // v1/v2 file, which has nothing else to score from, still carries them.
+    ...(STATE._films&&STATE._filmData?{}:{directors:STATE.directors,writers:STATE.writers,actors:STATE.actors}),
     genres:STATE.genres||[],
     // Store raw lookup data so TOP_ACTORS slider works on reload
     filmData:STATE._filmData||null,
@@ -2336,6 +2315,8 @@ function exportCache(){
 
 // ─── SVG ──────────────────────────────────────────────────────────────────────
 const NICHES=[{cx:170,cy:222,rx:73,ry:90},{cx:318,cy:192,rx:69,ry:85},{cx:468,cy:207,rx:66,ry:82},{cx:618,cy:234,rx:63,ry:78}];
+// "★★★★½" for a rating, '' for none
+function starsText(r){ return r>0?'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':''):''; }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function splitName(n){const p=n.split(' ');return p.length<=2?p:[p.slice(0,-1).join(' '),p[p.length-1]];}
 
@@ -2373,7 +2354,7 @@ function svgCards(top4,MTN_H,CARD_H){
     for(let ti=0;ti<10;ti++)s+=`<rect x="${cx0+cp+ti*13}" y="${cy0+133}" width="10" height="3" rx="1.5" fill="${(ti/10)*5<cd.top3Avg?cc:'#1e1e2e'}"/>`;
     s+=`<text x="${cx0+cp+135}" y="${cy0+137}" fill="#a6a6a6" font-size="9" font-family="Georgia,serif">${cd.top3Avg.toFixed(2)}</text>`;
     s+=`<text x="${cx0+cp}" y="${cy0+156}" fill="#8c8ca2" font-size="8" font-family="Georgia,serif" letter-spacing="1.5">BEST FILMS</text>`;
-    for(let fi=0;fi<cd.topFilms.length;fi++){const tf=cd.topFilms[fi],fy=cy0+168+fi*20,tr=tf.name.length>22?tf.name.slice(0,21)+'…':tf.name,fs='★'.repeat(Math.floor(tf.rating))+(tf.rating%1>=0.5?'½':'');s+=`<text x="${cx0+cp}" y="${fy}" fill="#c8c0ae" font-size="10" font-family="Georgia,serif">${esc(tr)}</text><text x="${cx0+colW-cp}" y="${fy}" text-anchor="end" fill="${cc}" font-size="10" font-family="Georgia,serif">${fs}</text>`;}
+    for(let fi=0;fi<cd.topFilms.length;fi++){const tf=cd.topFilms[fi],fy=cy0+168+fi*20,tr=tf.name.length>22?tf.name.slice(0,21)+'…':tf.name,fs=starsText(tf.rating);s+=`<text x="${cx0+cp}" y="${fy}" fill="#c8c0ae" font-size="10" font-family="Georgia,serif">${esc(tr)}</text><text x="${cx0+colW-cp}" y="${fy}" text-anchor="end" fill="${cc}" font-size="10" font-family="Georgia,serif">${fs}</text>`;}
     s+=`<line x1="${cx0+cp}" y1="${cy0+CARD_H-42}" x2="${cx0+colW-cp}" y2="${cy0+CARD_H-42}" stroke="${cc}22" stroke-width="1"/><text x="${cx0+cp}" y="${cy0+CARD_H-23}" fill="#8c8ca2" font-size="8" font-family="Georgia,serif" letter-spacing="2">SCORE</text><text x="${cx0+colW-cp}" y="${cy0+CARD_H-18}" text-anchor="end" fill="${cc}" font-size="22" font-family="Georgia,serif" font-weight="bold">${(cd.score*100).toFixed(1)}</text>`;
   }
   return s;
@@ -2416,6 +2397,11 @@ function rushmoreLabel(cat,un,fallback,filter){
   return `${un?un+"'s ":fallback}${filter?filter+' ':''}${CAT_LABELS[cat]} Mount Rushmore`;
 }
 
+// A download's object URL is revoked well after the click. Revoked at once, it can
+// be gone before the browser starts reading the blob (Safari has done this), and
+// holding it a little longer costs nothing.
+const BLOB_URL_TTL=30000;
+
 // Rasterize an SVG string at 2x and download it; falls back to the SVG itself
 // where canvas export is refused.
 function svgToPNG(svgStr,W,H,basename,scale){
@@ -2430,7 +2416,7 @@ function svgToPNG(svgStr,W,H,basename,scale){
     canvas.toBlob(pb=>{
       if(!pb){ fallback(); return; }
       const a=document.createElement('a'); a.download=basename+'.png'; a.href=URL.createObjectURL(pb); a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      setTimeout(()=>URL.revokeObjectURL(a.href),BLOB_URL_TTL);
     },'image/png');
   };
   img.onerror=function(){ URL.revokeObjectURL(url); fallback(); };
@@ -2439,7 +2425,6 @@ function svgToPNG(svgStr,W,H,basename,scale){
 
 // Shared bits for the portrait share cards (1080×1350, the feed-friendly shape)
 function svgTrunc(t,n){ t=String(t); return t.length>n?t.slice(0,n-1)+'…':t; }
-function svgStarsText(r){ return r>0?'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':''):''; }
 function shareCardFrame(W,H,body){
   const site=(typeof location!=='undefined'&&/\./.test(location.host)&&!/^(localhost|127\.)/.test(location.host))?location.host:'';
   return `<?xml version="1.0" encoding="UTF-8"?><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${svgDefs()}
@@ -2454,7 +2439,7 @@ function shareCardFrame(W,H,body){
 function triggerDownload(filename,mime,data){
   const url=URL.createObjectURL(new Blob([data],{type:mime+';charset=utf-8'}));
   const a=document.createElement('a'); a.download=filename; a.href=url; a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),0);
+  setTimeout(()=>URL.revokeObjectURL(url),BLOB_URL_TTL);
 }
 
 // ─── Filmography Coverage ─────────────────────────────────────────────────────
@@ -2462,7 +2447,7 @@ function triggerDownload(filename,mime,data){
 //
 // Two tiers, because the answer needs a denominator the export can't provide:
 //   db   — reverse-index the built-in FILM_DB by director. Instant and key-free,
-//          but the DB is TMDB's top ~50k films by popularity, so it lists a
+//          but the DB is TMDB's top ~60k films by popularity, so it lists a
 //          director's notable work rather than everything they made.
 //   tmdb — fetch the real directing credits and keep the ones running 40+ min.
 //          Exact, but costs one request per credit, so it runs on demand.
@@ -2489,7 +2474,7 @@ function directorIndex(){
     // current-year titles. The TMDB tier has real dates and is exact.
     if(!Number.isFinite(y)||y>=thisYear) continue;
     // Fields: 0 director |1 writers |2 actors |3 genres |4 voteAvg |5 runtime |6 tmdbId |7 poster |8 votes.
-    // Find the first eight pipes in one pass rather than splitting 29k long strings.
+    // Find the first eight pipes in one pass rather than splitting 60k long strings.
     const pipes=[];
     for(let j=0;j<entry.length&&pipes.length<8;j++) if(entry.charCodeAt(j)===124) pipes.push(j);
     const posterTail=pipes.length>6?entry.slice(pipes[6]+1,pipes[7]):'';
@@ -2628,16 +2613,17 @@ function coverageFilms(d){
   return all||d.films||[];
 }
 
-// Every logged film by normalized title, for loggedMatch below
-let _loggedIdx=null, _loggedFor=null;
-function loggedIndex(){
-  if(_loggedFor===STATE._films&&_loggedIdx) return _loggedIdx;
-  _loggedIdx=new Map(); _loggedFor=STATE._films;
+// Every logged film by normalized title, for loggedMatch below. Memoized on the
+// library version, not the films array: a diary top-up adds films to that array
+// in place, and an index keyed on the array alone never saw them.
+function loggedIndex(){ return libMemo('logged',computeLoggedIndex); }
+function computeLoggedIndex(){
+  const idx=new Map();
   for(const f of STATE._films||[]){
     const t=normTitle(f.name);
-    (_loggedIdx.get(t)||_loggedIdx.set(t,[]).get(t)).push(f);
+    (idx.get(t)||idx.set(t,[]).get(t)).push(f);
   }
-  return _loggedIdx;
+  return idx;
 }
 function loggedMatch(e){
   const c=loggedIndex().get(e.t);
@@ -2960,7 +2946,6 @@ function renderFilmogModal(){
   if(!cov){ body.innerHTML=`<div style="color:#a0a0b4;font-size:13px">No filmography data for ${esc(name)}.</div>`; return; }
 
   const exact=cov.source==='tmdb', hasKey=!!getKey('tmdb'), loading=_refiningNames.has(name);
-  const stars=r=>'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':'');
   const row=(year,title,right,mid,poster)=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #14141f">
       ${posterHTML(poster,title,26,sp)}
       <span class="mono" style="color:#83839b;font-size:11px;flex-shrink:0;width:36px">${Number.isFinite(year)?year:'—'}</span>
@@ -3028,7 +3013,7 @@ function renderFilmogModal(){
     <div>
       <div style="color:#c8c0b0;font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Seen <span style="color:#8c8ca2">(${seenFilms.length})</span></div>
       ${seenFilms.map(f=>row(f.year,f.name,f.rating>0
-        ? `<span style="color:#c8a840;font-size:11px;flex-shrink:0">${stars(f.rating)}</span>`
+        ? `<span style="color:#c8a840;font-size:11px;flex-shrink:0">${starsText(f.rating)}</span>`
         : `<span style="color:#7d7d94;font-size:11px;flex-shrink:0">watched</span>`,'',filmPosterOf(f))).join('')}
     </div>`;
 }
@@ -3055,12 +3040,11 @@ function cardFilms(d){ return [...d.topFilms,...d.films.filter(f=>f.rating===0)]
 // `showPosters` is decided once per grid of cards, so the cards line up with each other.
 function personCardHTML(d,rank,cat,showPosters){
   const ac=rank<=4?RANK_COLORS[rank-1]:'#557799';
-  const stars=r=>'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':'');
   const displayFilms=cardFilms(d);
   const sp=showPosters!==undefined?showPosters:anyPoster(displayFilms,filmPosterOf);
   let topFilms='';
   for(const f of displayFilms){
-    const label=f.rating>0?`<span style="color:${ac};font-size:10px;margin-left:8px;flex-shrink:0">${stars(f.rating)}</span>`:`<span style="color:#7d7d94;font-size:10px;margin-left:8px;flex-shrink:0">watched</span>`;
+    const label=f.rating>0?`<span style="color:${ac};font-size:10px;margin-left:8px;flex-shrink:0">${starsText(f.rating)}</span>`:`<span style="color:#7d7d94;font-size:10px;margin-left:8px;flex-shrink:0">watched</span>`;
     topFilms+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">${posterHTML(filmPosterOf(f),f.name,22,sp)}<span style="color:#c8c0ae;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(f.name)}</span>${label}</div>`;
   }
   return `<div class="card" style="border:1px solid ${ac}28">
@@ -3180,9 +3164,6 @@ function renderCategoryPanel(cat){
   `;
 }
 
-// ─── Rushmores by genre and by decade ────────────────────────────────────────
-// The same scoring, run over the slice of the library in one genre or one
-// decade. A slice is small, so two rated films are enough to qualify here.
 // ─── Blind spots ──────────────────────────────────────────────────────────────
 // The database is in popularity order, so the first N films it lists for a genre
 // or a decade are that genre's or decade's best-known work. "You have seen 2 of
@@ -3260,10 +3241,11 @@ const EXPLORE_VIEWS={
   acclaim: {label:'Acclaimed',      hint:'Their films score highest with audiences'},
   popular: {label:'Popular',        hint:'Their films are the most widely seen'}
 };
-let _exploreCache=null, _exploreFor=null;
-function exploreDirectors(){
+// Memoized with the library (a diary top-up changes who you've seen) and the
+// feature definition, which decides what counts as one of their films.
+function exploreDirectors(){ return libMemo('explore',computeExploreDirectors,directorIndex(),MIN_RUNTIME,COUNT_DOCS); }
+function computeExploreDirectors(){
   const idx=directorIndex();
-  if(_exploreCache&&_exploreFor&&_exploreFor[0]===idx&&_exploreFor[1]===STATE._films) return _exploreCache;
   const gMean=STATE._globalMean??3.5, out=[];
   for(const name in idx){
     const feats=idx[name].filter(isFeature);
@@ -3297,8 +3279,7 @@ function exploreDirectors(){
     const pickV=e=>Math.max(0.1,(e.va||3)-2.5)/(1+e.rank/EXPLORE_FAME_RANK);
     d.unseen.sort((a,b)=>pickV(b)-pickV(a));
   }
-  _exploreFor=[idx,STATE._films];
-  return (_exploreCache=out);
+  return out;
 }
 function exploreList(view){
   const all=exploreDirectors();
@@ -3321,10 +3302,9 @@ function exploreHTML(){
     if(list.length>=EXPLORE_SHOWN) break;
   }
   const sp=anyPoster(list.flatMap(x=>x.picks));
-  const stars=r=>'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':'');
   const card=({d,picks})=>{
     const why=[
-      d.liked?`you gave ${esc(d.seen.reduce((b,x)=>x.f.rating>b.f.rating?x:b).f.name)} <span style="color:#c8a840">${stars(d.best)}</span>`:'',
+      d.liked?`you gave ${esc(d.seen.reduce((b,x)=>x.f.rating>b.f.rating?x:b).f.name)} <span style="color:#c8a840">${starsText(d.best)}</span>`:'',
       d.accN>=0.6?`avg ${d.acclaim.toFixed(1)}★ on TMDB`:'',
       d.fameN>=0.5?'widely seen':''
     ].filter(Boolean).join(' · ');
@@ -3352,23 +3332,27 @@ function exploreHTML(){
 // [title, year, Letterboxd slug] in rank order — refreshed by hand.
 const LB_TOP_ASOF='October 26, 2026', LB_TOP_SHOWN=60;
 const LB_TOP=[["Harakiri", 1962, "harakiri"], ["The Human Condition III: A Soldier's Prayer", 1961, "the-human-condition-iii-a-soldiers-prayer"], ["12 Angry Men", 1957, "12-angry-men"], ["Come and See", 1985, "come-and-see"], ["High and Low", 1963, "high-and-low"], ["Seven Samurai", 1954, "seven-samurai"], ["The Shawshank Redemption", 1994, "the-shawshank-redemption"], ["The Godfather Part II", 1974, "the-godfather-part-ii"], ["The Human Condition I: No Greater Love", 1959, "the-human-condition-i-no-greater-love"], ["City of God", 2002, "city-of-god"], ["The Lord of the Rings: The Return of the King", 2003, "the-lord-of-the-rings-the-return-of-the-king"], ["Schindler's List", 1993, "schindlers-list"], ["Yi Yi", 2000, "yi-yi"], ["Cinema Paradiso", 1988, "cinema-paradiso"], ["Ikiru", 1952, "ikiru"], ["The Good, the Bad and the Ugly", 1966, "the-good-the-bad-and-the-ugly"], ["Parasite", 2019, "parasite-2019"], ["The Godfather", 1972, "the-godfather"], ["Ran", 1985, "ran"], ["La Haine", 1995, "la-haine"], ["Le Trou", 1960, "le-trou"], ["Autumn Sonata", 1978, "autumn-sonata"], ["The Dark Knight", 2008, "the-dark-knight"], ["A Brighter Summer Day", 1991, "a-brighter-summer-day"], ["The Human Condition II: Road to Eternity", 1959, "the-human-condition-ii-road-to-eternity"], ["Grave of the Fireflies", 1988, "grave-of-the-fireflies"], ["Neon Genesis Evangelion: The End of Evangelion", 1997, "neon-genesis-evangelion-the-end-of-evangelion"], ["The Battle of Algiers", 1966, "the-battle-of-algiers"], ["I Am Cuba", 1964, "i-am-cuba"], ["The Cranes Are Flying", 1957, "the-cranes-are-flying"], ["GoodFellas", 1990, "goodfellas"], ["There Will Be Blood", 2007, "there-will-be-blood"], ["Interstellar", 2014, "interstellar"], ["Incendies", 2010, "incendies"], ["Wildwood", 2026, "wildwood-2026"], ["Woman in the Dunes", 1964, "woman-in-the-dunes"], ["It's a Wonderful Life", 1946, "its-a-wonderful-life"], ["Paths of Glory", 1957, "paths-of-glory"], ["The Lord of the Rings: The Two Towers", 2002, "the-lord-of-the-rings-the-two-towers"], ["Andrei Rublev", 1966, "andrei-rublev"], ["Sunset Boulevard", 1950, "sunset-boulevard"], ["Apocalypse Now", 1979, "apocalypse-now"], ["The Ascent", 1977, "the-ascent"], ["Spirited Away", 2001, "spirited-away"], ["La Bola Negra", 2026, "la-bola-negra"], ["The Apartment", 1960, "the-apartment"], ["Tokyo Story", 1953, "tokyo-story"], ["Portrait of a Lady on Fire", 2019, "portrait-of-a-lady-on-fire"], ["Whiplash", 2014, "whiplash-2014"], ["Memories of Murder", 2003, "memories-of-murder"], ["Lawrence of Arabia", 1962, "lawrence-of-arabia"], ["Swing Girls", 2004, "swing-girls"], ["Life Is Beautiful", 1997, "life-is-beautiful"], ["The Passion of Joan of Arc", 1928, "the-passion-of-joan-of-arc"], ["Mishima: A Life in Four Chapters", 1985, "mishima-a-life-in-four-chapters"], ["Nobody Knows", 2004, "nobody-knows"], ["Witness for the Prosecution", 1957, "witness-for-the-prosecution-1957"], ["Barry Lyndon", 1975, "barry-lyndon"], ["The Voice of Hind Rajab", 2025, "the-voice-of-hind-rajab"], ["The Red Shoes", 1948, "the-red-shoes"], ["Farewell My Concubine", 1993, "farewell-my-concubine"], ["The Pianist", 2002, "the-pianist"], ["The Empire Strikes Back", 1980, "the-empire-strikes-back"], ["Sansho the Bailiff", 1954, "sansho-the-bailiff"], ["Close-Up", 1990, "close-up"], ["Spider-Man: Across the Spider-Verse", 2023, "spider-man-across-the-spider-verse"], ["A Woman Under the Influence", 1974, "a-woman-under-the-influence"], ["Fanny and Alexander", 1982, "fanny-and-alexander"], ["A Separation", 2011, "a-separation"], ["Princess Mononoke", 1997, "princess-mononoke"], ["Do the Right Thing", 1989, "do-the-right-thing"], ["Spider-Man: Into the Spider-Verse", 2018, "spider-man-into-the-spider-verse"], ["Love Exposure", 2008, "love-exposure"], ["The Lord of the Rings: The Fellowship of the Ring", 2001, "the-lord-of-the-rings-the-fellowship-of-the-ring"], ["Good Will Hunting", 1997, "good-will-hunting"], ["The Handmaiden", 2016, "the-handmaiden"], ["Once Upon a Time in the West", 1968, "once-upon-a-time-in-the-west"], ["Paper Moon", 1973, "paper-moon"], ["Nights of Cabiria", 1957, "nights-of-cabiria"], ["An Elephant Sitting Still", 2018, "an-elephant-sitting-still"], ["Se7en", 1995, "se7en"], ["Stalker", 1979, "stalker"], ["Red Beard", 1965, "red-beard"], ["Z", 1969, "z"], ["Apur Sansar", 1959, "apur-sansar"], ["Dune: Part Two", 2024, "dune-part-two"], ["Perfect Blue", 1997, "perfect-blue"], ["Amadeus", 1984, "amadeus"], ["One Flew Over the Cuckoo's Nest", 1975, "one-flew-over-the-cuckoos-nest"], ["Judgment at Nuremberg", 1961, "judgment-at-nuremberg"], ["In the Mood for Love", 2000, "in-the-mood-for-love"], ["How to Make Millions Before Grandma Dies", 2024, "how-to-make-millions-before-grandma-dies"], ["Persona", 1966, "persona"], ["The Wages of Fear", 1953, "the-wages-of-fear"], ["Inglourious Basterds", 2009, "inglourious-basterds"], ["Where Is the Friend's House?", 1987, "where-is-the-friends-house"], ["All About Eve", 1950, "all-about-eve"], ["Howl's Moving Castle", 2004, "howls-moving-castle"], ["Scenes from a Marriage", 1974, "scenes-from-a-marriage"], ["Rear Window", 1954, "rear-window"], ["Satantango", 1994, "satantango"], ["Oldboy", 2003, "oldboy"], ["Paris, Texas", 1984, "paris-texas"], ["Chainsaw Man – The Movie: Reze Arc", 2025, "chainsaw-man-the-movie-reze-arc"], ["Dead Poets Society", 1989, "dead-poets-society"], ["Central Station", 1998, "central-station"], ["Sherlock Jr.", 1924, "sherlock-jr"], ["Twin Peaks: Fire Walk with Me", 1992, "twin-peaks-fire-walk-with-me"], ["It's Such a Beautiful Day", 2012, "its-such-a-beautiful-day"], ["Monster", 2023, "monster-2023"], ["The Departed", 2006, "the-departed"], ["Singin' in the Rain", 1952, "singin-in-the-rain"], ["The Thing", 1982, "the-thing"], ["Army of Shadows", 1969, "army-of-shadows"], ["Eternity and a Day", 1998, "eternity-and-a-day"], ["Raise the Red Lantern", 1991, "raise-the-red-lantern"], ["Django Unchained", 2012, "django-unchained"], ["Prisoners", 2013, "prisoners"], ["A Man Escaped", 1956, "a-man-escaped"], ["All That Jazz", 1979, "all-that-jazz"], ["The Odyssey", 2026, "the-odyssey-2026"], ["Still Walking", 2008, "still-walking"], ["The Silence of the Lambs", 1991, "the-silence-of-the-lambs"], ["A Special Day", 1977, "a-special-day"], ["I'm Still Here", 2024, "im-still-here-2024"], ["Puella Magi Madoka Magica the Movie Part III: Rebellion", 2013, "puella-magi-madoka-magica-the-movie-part-iii-rebellion"], ["Das Boot", 1981, "das-boot"], ["Three Colours: Red", 1994, "three-colours-red"], ["To Be or Not to Be", 1942, "to-be-or-not-to-be"], ["Ordet", 1955, "ordet"], ["The Young Girls of Rochefort", 1967, "the-young-girls-of-rochefort"], ["The Great Dictator", 1940, "the-great-dictator"], ["Heat", 1995, "heat-1995"], ["Perfect Days", 2023, "perfect-days-2023"], ["The Celebration", 1998, "the-celebration"], ["The Elephant Man", 1980, "the-elephant-man"], ["Late Spring", 1949, "late-spring"], ["Taste of Cherry", 1997, "taste-of-cherry"], ["Pather Panchali", 1955, "pather-panchali"], ["Rocco and His Brothers", 1960, "rocco-and-his-brothers"], ["Mommy", 2014, "mommy-2014"], ["Wild Strawberries", 1957, "wild-strawberries"], ["Funeral Parade of Roses", 1969, "funeral-parade-of-roses"], ["Brief Encounter", 1945, "brief-encounter"], ["The Seventh Seal", 1957, "the-seventh-seal"], ["Project Hail Mary", 2026, "project-hail-mary"], ["Shoplifters", 2018, "shoplifters"], ["Landscape in the Mist", 1988, "landscape-in-the-mist"], ["The Prestige", 2006, "the-prestige"], ["City Lights", 1931, "city-lights"], ["Dog Day Afternoon", 1975, "dog-day-afternoon"], ["Before Sunset", 2004, "before-sunset"], ["Psycho", 1960, "psycho"], ["Mirror", 1975, "mirror"], ["The Green Mile", 1999, "the-green-mile"], ["Chinatown", 1974, "chinatown"], ["Wings of Desire", 1987, "wings-of-desire"], ["No Country for Old Men", 2007, "no-country-for-old-men"], ["Children of Men", 2006, "children-of-men"], ["Sing Sing", 2023, "sing-sing-2023"], ["Fail Safe", 1964, "fail-safe"], ["Yojimbo", 1961, "yojimbo"], ["Underground", 1995, "underground-1995"], ["The Father", 2020, "the-father-2020"], ["Fantastic Mr. Fox", 2009, "fantastic-mr-fox"], ["Malcolm X", 1992, "malcolm-x-1992"], ["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb", 1964, "dr-strangelove-or-how-i-learned-to-stop-worrying-and-love-the-bomb"], ["Song of the Sea", 2014, "song-of-the-sea"], ["Tampopo", 1985, "tampopo"], ["The Treasure of the Sierra Madre", 1948, "the-treasure-of-the-sierra-madre"], ["The Cremator", 1969, "the-cremator"], ["Evangelion: 3.0+1.0 Thrice Upon a Time", 2021, "evangelion-3010-thrice-upon-a-time"], ["Terminator 2: Judgment Day", 1991, "terminator-2-judgment-day"], ["Life, and Nothing More…", 1992, "life-and-nothing-more"], ["Dersu Uzala", 1975, "dersu-uzala"], ["Samurai Rebellion", 1967, "samurai-rebellion"], ["Before Sunrise", 1995, "before-sunrise"], ["Werckmeister Harmonies", 2000, "werckmeister-harmonies"], ["The 400 Blows", 1959, "the-400-blows"], ["The Lives of Others", 2006, "the-lives-of-others"], ["Secrets & Lies", 1996, "secrets-lies"], ["The Hunt", 2012, "the-hunt-2012"], ["The Iron Giant", 1999, "the-iron-giant"], ["The Fall", 2006, "the-fall"], ["M", 1931, "m"], ["Look Back", 2024, "look-back-2024"], ["Some Like It Hot", 1959, "some-like-it-hot"], ["Ritual", 2000, "ritual-2000"], ["Interstella 5555: The 5tory of the 5ecret 5tar 5ystem", 2003, "interstella-5555-the-5tory-of-the-5ecret-5tar-5ystem"], ["Opening Night", 1977, "opening-night"], ["Casablanca", 1942, "casablanca"], ["Cure", 1997, "cure"], ["Bicycle Thieves", 1948, "bicycle-thieves"], ["The Man Who Shot Liberty Valance", 1962, "the-man-who-shot-liberty-valance"], ["Children of Paradise", 1945, "children-of-paradise"], ["Kizumonogatari Part 3: Reiketsu", 2017, "kizumonogatari-part-3-reiketsu"], ["The Sacrifice", 1986, "the-sacrifice"], ["Ace in the Hole", 1951, "ace-in-the-hole"], ["Akira", 1988, "akira"], ["Sorcerer", 1977, "sorcerer"], ["Fight Club", 1999, "fight-club"], ["Chungking Express", 1994, "chungking-express"], ["Mary and Max", 2009, "mary-and-max"], ["Who's Afraid of Virginia Woolf?", 1966, "whos-afraid-of-virginia-woolf"], ["We All Loved Each Other So Much", 1974, "we-all-loved-each-other-so-much"], ["The Devils", 1971, "the-devils"], ["A Matter of Life and Death", 1946, "a-matter-of-life-and-death"], ["The Holdovers", 2023, "the-holdovers"], ["The Tale of The Princess Kaguya", 2013, "the-tale-of-the-princess-kaguya"], ["Kamikaze Girls", 2004, "kamikaze-girls"], ["Tokyo Godfathers", 2003, "tokyo-godfathers"], ["Saving Private Ryan", 1998, "saving-private-ryan"], ["I Swear", 2025, "i-swear"], ["La Notte", 1961, "la-notte"], ["Network", 1976, "network"], ["Throne of Blood", 1957, "throne-of-blood"], ["Rififi", 1955, "rififi"], ["Aparajito", 1956, "aparajito"], ["Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles", 1975, "jeanne-dielman-23-quai-du-commerce-1080-bruxelles"], ["Double Indemnity", 1944, "double-indemnity"], ["The Sound of Music", 1965, "the-sound-of-music"], ["Mulholland Drive", 2001, "mulholland-drive"], ["Better Days", 2019, "better-days-2019"], ["Nostalgia", 1983, "nostalgia-1983"], ["The First Slam Dunk", 2022, "the-first-slam-dunk"], ["8½", 1963, "8-half"], ["La Dolce Vita", 1960, "la-dolce-vita"], ["The Night of the Hunter", 1955, "the-night-of-the-hunter"], ["4 Months, 3 Weeks and 2 Days", 2007, "4-months-3-weeks-and-2-days"], ["For a Few Dollars More", 1965, "for-a-few-dollars-more"], ["Wolfwalkers", 2020, "wolfwalkers"], ["A Moment of Innocence", 1996, "a-moment-of-innocence"], ["Ugetsu", 1953, "ugetsu"], ["Il Sorpasso", 1962, "il-sorpasso"], ["WALL·E", 2008, "walle"], ["The Best Years of Our Lives", 1946, "the-best-years-of-our-lives"], ["Anatomy of a Murder", 1959, "anatomy-of-a-murder"], ["The Bridge on the River Kwai", 1957, "the-bridge-on-the-river-kwai"], ["The Face of Another", 1966, "the-face-of-another"], ["The Secret in Their Eyes", 2009, "the-secret-in-their-eyes"], ["Alien", 1979, "alien"], ["Vada Chennai", 2018, "vada-chennai"], ["Quo Vadis, Aida?", 2020, "quo-vadis-aida"], ["Marcel the Shell with Shoes On", 2021, "marcel-the-shell-with-shoes-on-2021"], ["Umberto D.", 1952, "umberto-d"], ["Meiyazhagan", 2024, "meiyazhagan"], ["Inception", 2010, "inception"], ["Dreams", 1990, "dreams"], ["Modern Times", 1936, "modern-times"], ["Capernaum", 2018, "capernaum"], ["The King of Comedy", 1982, "the-king-of-comedy"], ["Eternal Sunshine of the Spotless Mind", 2004, "eternal-sunshine-of-the-spotless-mind"], ["Macario", 1960, "macario"], ["Your Name.", 2016, "your-name"], ["Sweet Smell of Success", 1957, "sweet-smell-of-success"], ["Metropolis", 1927, "metropolis"], ["Millennium Actress", 2001, "millennium-actress"], ["The Third Man", 1949, "the-third-man"], ["Kes", 1969, "kes"], ["Amour", 2012, "amour"], ["Children of Heaven", 1997, "children-of-heaven"], ["The Grand Budapest Hotel", 2014, "the-grand-budapest-hotel"], ["A Taxi Driver", 2017, "a-taxi-driver"], ["Turtles Can Fly", 2004, "turtles-can-fly"], ["Everything Everywhere All at Once", 2022, "everything-everywhere-all-at-once"], ["Joint Security Area", 2000, "joint-security-area"], ["Fireworks", 1997, "fireworks-1997"], ["Magnolia", 1999, "magnolia"], ["A Silent Voice: The Movie", 2016, "a-silent-voice-the-movie"], ["Hope", 2013, "hope-2013"], ["Manila in the Claws of Light", 1975, "manila-in-the-claws-of-light"], ["The Life and Death of Colonel Blimp", 1943, "the-life-and-death-of-colonel-blimp"], ["Trainspotting", 1996, "trainspotting"], ["Son of the White Mare", 1981, "son-of-the-white-mare"], ["Poetry", 2010, "poetry"], ["Winter Light", 1963, "winter-light"], ["Thelma & Louise", 1991, "thelma-louise"], ["Persepolis", 2007, "persepolis"], ["To Live", 1994, "to-live"], ["Mysterious Skin", 2004, "mysterious-skin"], ["2001: A Space Odyssey", 1968, "2001-a-space-odyssey"], ["Kagemusha", 1980, "kagemusha"], ["The Lion King", 1994, "the-lion-king"], ["Pulp Fiction", 1994, "pulp-fiction"], ["Ratatouille", 2007, "ratatouille"], ["The Deer Hunter", 1978, "the-deer-hunter"], ["Dancer in the Dark", 2000, "dancer-in-the-dark"], ["Casino", 1995, "casino"], ["Kwaidan", 1964, "kwaidan"], ["Once Upon a Time in America", 1984, "once-upon-a-time-in-america"], ["Little Miss Sunshine", 2006, "little-miss-sunshine"], ["The Truman Show", 1998, "the-truman-show"], ["Kill Bill: Vol. 1", 2003, "kill-bill-vol-1"], ["Solaris", 1972, "solaris"], ["The Lovers on the Bridge", 1991, "the-lovers-on-the-bridge"], ["They Shoot Horses, Don't They?", 1969, "they-shoot-horses-dont-they"], ["Back to the Future", 1985, "back-to-the-future"], ["Sound of Metal", 2019, "sound-of-metal"], ["HAIKYU!! The Dumpster Battle", 2024, "haikyu-the-dumpster-battle"], ["In the Name of the Father", 1993, "in-the-name-of-the-father-1993"], ["Embrace of the Serpent", 2015, "embrace-of-the-serpent"], ["The Young and the Damned", 1950, "the-young-and-the-damned"], ["Time of the Gypsies", 1988, "time-of-the-gypsies"], ["Le Samouraï", 1967, "le-samourai"], ["Azur & Asmar: The Princes' Quest", 2006, "azur-asmar-the-princes-quest"], ["The Shining", 1980, "the-shining"], ["Vertigo", 1958, "vertigo"], ["Kumbalangi Nights", 2019, "kumbalangi-nights"], ["An Autumn Afternoon", 1962, "an-autumn-afternoon"], ["Unforgiven", 1992, "unforgiven"], ["Happy Together", 1997, "happy-together-1997"], ["Aftersun", 2022, "aftersun"], ["The Wild Robot", 2024, "the-wild-robot"], ["The Sting", 1973, "the-sting"], ["The White Ribbon", 2009, "the-white-ribbon"], ["Big World", 2024, "big-world-2024"], ["Drive My Car", 2021, "drive-my-car"], ["Linda Linda Linda", 2005, "linda-linda-linda"], ["The Children's Hour", 1961, "the-childrens-hour"], ["Shame", 1968, "shame"], ["The Taste of Tea", 2004, "the-taste-of-tea"], ["Rosemary's Baby", 1968, "rosemarys-baby"], ["RRR", 2022, "rrr"], ["Raging Bull", 1980, "raging-bull"], ["Le Cercle Rouge", 1970, "le-cercle-rouge"], ["Gladiator", 2000, "gladiator-2000"], ["Night Is Short, Walk On Girl", 2017, "night-is-short-walk-on-girl"], ["Nirvanna the Band the Show the Movie", 2025, "nirvanna-the-band-the-show-the-movie"], ["Comrades, Almost a Love Story", 1996, "comrades-almost-a-love-story"], ["Boogie Nights", 1997, "boogie-nights"], ["Roman Holiday", 1953, "roman-holiday"], ["Shutter Island", 2010, "shutter-island"], ["Y Tu Mamá También", 2001, "y-tu-mama-tambien"], ["The Last Picture Show", 1971, "the-last-picture-show"], ["Au Revoir les Enfants", 1987, "au-revoir-les-enfants"], ["Investigation of a Citizen Above Suspicion", 1970, "investigation-of-a-citizen-above-suspicion"], ["Gangs of Wasseypur – Part 2", 2012, "gangs-of-wasseypur-part-2"], ["Amélie", 2001, "amelie"], ["A Face in the Crowd", 1957, "a-face-in-the-crowd"], ["The Straight Story", 1999, "the-straight-story"], ["Nausicaä of the Valley of the Wind", 1984, "nausicaa-of-the-valley-of-the-wind"], ["Coraline", 2009, "coraline"], ["Cria!", 1976, "cria"], ["The Man Who Sleeps", 1974, "the-man-who-sleeps"], ["Like Father, Like Son", 2013, "like-father-like-son-2013"], ["Hard Boiled", 1992, "hard-boiled"], ["Vampire Hunter D: Bloodlust", 2000, "vampire-hunter-d-bloodlust"], ["North by Northwest", 1959, "north-by-northwest"], ["Joyland", 2022, "joyland-2022"], ["What Ever Happened to Baby Jane?", 1962, "what-ever-happened-to-baby-jane"], ["Stand by Me", 1986, "stand-by-me"], ["Hamnet", 2025, "hamnet"], ["Good Morning", 1959, "good-morning"], ["Moonlight", 2016, "moonlight-2016"], ["All About My Mother", 1999, "all-about-my-mother"], ["Little Women", 2019, "little-women-2019"], ["Klaus", 2019, "klaus"], ["Full Metal Jacket", 1987, "full-metal-jacket"], ["My Neighbor Totoro", 1988, "my-neighbor-totoro"], ["Threads", 1984, "threads"], ["Grand Illusion", 1937, "grand-illusion"], ["The Kid", 1921, "the-kid"], ["The Turin Horse", 2011, "the-turin-horse"], ["The Conformist", 1970, "the-conformist"], ["Diabolique", 1955, "diabolique-1955"], ["Ivan's Childhood", 1962, "ivans-childhood"], ["Whisper of the Heart", 1995, "whisper-of-the-heart"], ["PlayTime", 1967, "playtime"], ["My Life as a Zucchini", 2016, "my-life-as-a-zucchini"], ["All the President's Men", 1976, "all-the-presidents-men"], ["Amores Perros", 2000, "amores-perros"], ["Winter Sleep", 2014, "winter-sleep"], ["Tokyo Sonata", 2008, "tokyo-sonata"], ["Forrest Gump", 1994, "forrest-gump"], ["Rashomon", 1950, "rashomon"], ["All of a Sudden", 2026, "all-of-a-sudden-2026"], ["The Long Goodbye", 1973, "the-long-goodbye"], ["It Happened One Night", 1934, "it-happened-one-night"], ["Ernest & Celestine", 2012, "ernest-celestine"], ["Citizen Kane", 1941, "citizen-kane"], ["Pixote", 1980, "pixote"], ["Blue Giant", 2023, "blue-giant"], ["Mind Game", 2004, "mind-game"], ["3 Idiots", 2009, "3-idiots"], ["All Quiet on the Western Front", 1930, "all-quiet-on-the-western-front"], ["A Prophet", 2009, "a-prophet"], ["Memento", 2000, "memento"], ["Lilya 4-ever", 2002, "lilya-4-ever"], ["The Matrix", 1999, "the-matrix"], ["Memoir of a Snail", 2024, "memoir-of-a-snail"], ["Dogville", 2003, "dogville"], ["The Shop Around the Corner", 1940, "the-shop-around-the-corner"], ["Cabaret", 1972, "cabaret"], ["Silenced", 2011, "silenced"], ["Céline and Julie Go Boating", 1974, "celine-and-julie-go-boating"], ["The Grapes of Wrath", 1940, "the-grapes-of-wrath"], ["The Cook, the Thief, His Wife & Her Lover", 1989, "the-cook-the-thief-his-wife-her-lover"], ["Mulan", 1998, "mulan"], ["The General", 1926, "the-general"], ["Day for Night", 1973, "day-for-night"], ["In a Lonely Place", 1950, "in-a-lonely-place"], ["12 Years a Slave", 2013, "12-years-a-slave"], ["Cléo from 5 to 7", 1962, "cleo-from-5-to-7"], ["Carandiru", 2003, "carandiru"], ["Cries and Whispers", 1972, "cries-and-whispers"], ["The Killer", 1989, "the-killer"], ["Mother", 2009, "mother-2009"], ["Ali: Fear Eats the Soul", 1974, "ali-fear-eats-the-soul"], ["American History X", 1998, "american-history-x"], ["Short Term 12", 2013, "short-term-12-2013"], ["Touch of Evil", 1958, "touch-of-evil"], ["A Dog's Will", 2000, "a-dogs-will"], ["All About Lily Chou-Chou", 2001, "all-about-lily-chou-chou"], ["Butch Cassidy and the Sundance Kid", 1969, "butch-cassidy-and-the-sundance-kid"], ["Sunrise: A Song of Two Humans", 1927, "sunrise-a-song-of-two-humans"], ["Black Swan", 2010, "black-swan"], ["The Great Escape", 1963, "the-great-escape"], ["Who Killed Captain Alex?", 2010, "who-killed-captain-alex"], ["To Wong Foo, Thanks for Everything! Julie Newmar", 1995, "to-wong-foo-thanks-for-everything-julie-newmar"], ["Rome, Open City", 1945, "rome-open-city"], ["Through the Olive Trees", 1994, "through-the-olive-trees"], ["Güeros", 2014, "gueros"], ["The Green Ray", 1986, "the-green-ray"], ["Phantom Thread", 2017, "phantom-thread"], ["Love Streams", 1984, "love-streams"], ["A Bronx Tale", 1993, "a-bronx-tale"], ["Spring, Summer, Fall, Winter... and Spring", 2003, "spring-summer-fall-winter-and-spring"], ["Mad Max: Fury Road", 2015, "mad-max-fury-road"], ["Brokeback Mountain", 2005, "brokeback-mountain"], ["Rio Bravo", 1959, "rio-bravo"], ["The Fire Within", 1963, "the-fire-within"], ["Cool Hand Luke", 1967, "cool-hand-luke"], ["The Ox-Bow Incident", 1943, "the-ox-bow-incident"], ["Pride", 2014, "pride-2014"], ["Star Wars", 1977, "star-wars"], ["How to Train Your Dragon", 2010, "how-to-train-your-dragon"], ["On the Waterfront", 1954, "on-the-waterfront"], ["La Strada", 1954, "la-strada"], ["Pink Floyd: The Wall", 1982, "pink-floyd-the-wall"], ["Dial M for Murder", 1954, "dial-m-for-murder"], ["Mustang", 2015, "mustang-2015"], ["After Life", 1998, "after-life"], ["Society of the Snow", 2023, "society-of-the-snow"], ["The Intouchables", 2011, "the-intouchables"], ["Fallen Angels", 1995, "fallen-angels"], ["The Second Mother", 2015, "the-second-mother"], ["I Dream in Another Language", 2017, "i-dream-in-another-language"], ["My Father's Shadow", 2025, "my-fathers-shadow-2025"], ["Scarface", 1983, "scarface-1983"], ["Past Lives", 2023, "past-lives"], ["Raiders of the Lost Ark", 1981, "raiders-of-the-lost-ark"], ["12th Fail", 2023, "12th-fail"], ["Oppenheimer", 2023, "oppenheimer-2023"], ["Mr. Smith Goes to Washington", 1939, "mr-smith-goes-to-washington"], ["Nashville", 1975, "nashville"], ["The Return", 2003, "the-return"], ["Pan's Labyrinth", 2006, "pans-labyrinth"], ["The Virgin Spring", 1960, "the-virgin-spring"], ["Love Letter", 1995, "love-letter"], ["The Great Silence", 1968, "the-great-silence"], ["Synecdoche, New York", 2008, "synecdoche-new-york"], ["Phantom of the Paradise", 1974, "phantom-of-the-paradise"], ["Harry Potter and the Prisoner of Azkaban", 2004, "harry-potter-and-the-prisoner-of-azkaban"], ["Sentimental Value", 2025, "sentimental-value-2025"], ["Midnight Cowboy", 1969, "midnight-cowboy"], ["Punishment Park", 1971, "punishment-park"], ["Monty Python and the Holy Grail", 1975, "monty-python-and-the-holy-grail"], ["Redline", 2009, "redline"], ["Le Bonheur", 1965, "happiness-1965"], ["The Spirit of the Beehive", 1973, "the-spirit-of-the-beehive"], ["Kiki's Delivery Service", 1989, "kikis-delivery-service"], ["Pride & Prejudice", 2005, "pride-prejudice"], ["The Hidden Fortress", 1958, "the-hidden-fortress"], ["There's Still Tomorrow", 2023, "theres-still-tomorrow"], ["Dorothy", 2026, "dorothy-2026"], ["Eat Drink Man Woman", 1994, "eat-drink-man-woman"], ["Seconds", 1966, "seconds"], ["The Umbrellas of Cherbourg", 1964, "the-umbrellas-of-cherbourg"], ["My Night at Maud's", 1969, "my-night-at-mauds"], ["The Exterminating Angel", 1962, "the-exterminating-angel"], ["Alice in the Cities", 1974, "alice-in-the-cities"], ["Arrival", 2016, "arrival-2016"], ["The Sword of Doom", 1966, "the-sword-of-doom"], ["Rope", 1948, "rope"], ["Billy Elliot", 2000, "billy-elliot"], ["Hiroshima Mon Amour", 1959, "hiroshima-mon-amour"], ["Through a Glass Darkly", 1961, "through-a-glass-darkly"], ["The Leopard", 1963, "the-leopard"], ["The Wolf House", 2018, "the-wolf-house"], ["Sanjuro", 1962, "sanjuro"], ["The Conversation", 1974, "the-conversation"], ["Us and Them", 2018, "us-and-them-2018"], ["Hundreds of Beavers", 2022, "hundreds-of-beavers"], ["Princes and Princesses", 2000, "princes-and-princesses"], ["About Elly", 2009, "about-elly"], ["3 Women", 1977, "3-women"], ["The Gold Rush", 1925, "the-gold-rush"], ["Little Fish", 2020, "little-fish-2020"], ["Falling in Love Like in Movies", 2023, "falling-in-love-like-in-movies"], ["Cowboy Bebop: The Movie", 2001, "cowboy-bebop-the-movie"]];
-function lbTopList(){ return libMemo('lbtop',computeLbTop); }
+// Each film carries its database row, matched the way every other Letterboxd title
+// is (letterboxdDBMatch), so a namesake a year off can't take its place. Worked out
+// once per library and database rather than on every repaint.
+function lbTopList(){ return libMemo('lbtop',computeLbTop,titleIndex()); }
 function computeLbTop(){
   const seen=librarySeenIndex();
-  return LB_TOP.map(([title,year,slug],i)=>({rank:i+1,title,year,slug,seen:isSeenIn(seen,{name:title,year})}));
+  return LB_TOP.map(([title,year,slug],i)=>{
+    const m=letterboxdDBMatch({name:title,year});
+    return {rank:i+1,title,year,slug,seen:isSeenIn(seen,{name:title,year}),d:m?m.data:{}};
+  });
 }
 function setTop500View(v){ STATE._top500View=v==='all'?'all':'unseen'; STATE._top500ShowAll=false; renderRecsPanel(); }
 function showAllTop500(){ STATE._top500ShowAll=true; renderRecsPanel(); }
 function top500HTML(){
   const all=lbTopList(), seenN=all.filter(f=>f.seen).length, pct=Math.round(seenN/all.length*100);
   const view=STATE._top500View||'unseen';
-  const dbOf=f=>lookupFromDB({name:f.title,year:f.year})||lookupFuzzyFromDB({name:f.title,year:f.year})||{};
   let list=view==='all'?all:all.filter(f=>!f.seen&&!isHidden(f.title,f.year));
   // On my services, as on the watchlist: a film not answered yet is looked up
   // (with a key) and left out until it is; one nobody can answer stays in.
   const stream=view==='unseen'&&STATE.wlStreamOnly&&streamingOn(), awaiting=[];
   let unknown=0;
-  list=list.map(f=>Object.assign({d:dbOf(f)},f));
   if(stream) list=list.filter(r=>{
     const p=providerFor(r.title,r.year,r.d.tmdbId);
     if(!p){ if(!getKey('tmdb')){ unknown++; return true; } awaiting.push({title:r.title,year:r.year,tmdbId:r.d.tmdbId||null}); return false; }
@@ -3376,7 +3360,7 @@ function top500HTML(){
     return streamsOnMine(p);
   });
   STATE._topAwaiting=awaiting;
-  const shown=STATE._top500ShowAll?list:list.slice(0,LB_TOP_SHOWN), rows=shown;
+  const rows=STATE._top500ShowAll?list:list.slice(0,LB_TOP_SHOWN);
   const sp=anyPoster(rows,r=>r.d.poster);
   const chip=(k,label)=>{ const on=k===view;
     return `<button onclick="setTop500View('${k}')" aria-pressed="${on}" style="background:${on?'#c8a840':'#111120'};border:1px solid ${on?'#c8a840':'#1e1e2e'};color:${on?'#08080f':'#c8c0b0'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px">${label}</button>`; };
@@ -3413,7 +3397,7 @@ function top500HTML(){
     ${rows.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${rows.map(card).join('')}</div>`
       :stream?`<div style="color:#7d7d94;font-size:13px;padding:30px 0">${awaiting.length?'Checking where they stream…':'None of the ones you haven’t seen is '+(servicesPhrase()||'streaming')+' right now.'}</div>`
       :'<div style="color:#7d7d94;font-size:13px;padding:30px 0">You\'ve seen every film on the list. 🏆</div>'}
-    ${list.length>shown.length?`<button class="btn-ghost btn-sm" style="margin-top:14px" onclick="showAllTop500()">Show all ${list.length}</button>`:''}
+    ${list.length>rows.length?`<button class="btn-ghost btn-sm" style="margin-top:14px" onclick="showAllTop500()">Show all ${list.length}</button>`:''}
     <div style="color:#777787;font-size:11px;margin-top:16px">List as of ${LB_TOP_ASOF}. Seen means logged in your Letterboxd export or diary.</div>
   </div>${view==='unseen'?hiddenListHTML(keys):''}`;
 }
@@ -3970,7 +3954,7 @@ function buildRecommendations(mode){
     cands.set(k,Object.assign({f},info));
   };
 
-  STATE.directors.forEach((d,di)=>{
+  STATE.directors.forEach(d=>{
     const cov=getCoverage(d);
     if(!cov||!cov.missing.length) return;
     for(const f of cov.missing) add(f,{director:d.name,cov});
@@ -4028,7 +4012,6 @@ function buildRecommendations(mode){
     r.score=(w.affinity*r.affinity+w.completion*r.completion+w.acclaim*r.acclaim)/wSum;
   }
   scored.sort((a,b)=>b.score-a.score);
-  if(!w.mix) return scored.slice(0,REC_LIMIT);
   // Films by directors you already love out-score anything whose only tie is an
   // actor, so a pure sort left the actor/writer pool invisible outside Deep Cuts.
   // Every REC_MIX_EVERY-th slot goes to the best of that pool instead.
@@ -4089,8 +4072,6 @@ function recCardHTML(r,i,gMean,showPosters){
   </div>`;
 }
 
-// The extra sections sit under three dozen cards — fifteen screens down on a
-// phone — so the top of the panel links straight to them.
 // Where Watch Next draws from. Directors to explore and Blind spots used to sit
 // under the main list behind "Jump to" links; they are sources of their own now.
 const REC_SOURCES=['directors','explore','blind','top500','watchlist','owned'];
@@ -4199,10 +4180,11 @@ function tasteEntry(films,gMean,prior){
 // which bumps _libVersion.
 let _libVersion=0;
 const _libMemo=new Map();
-function libMemo(name,fn,extra){
-  const k=[_libVersion,STATE._films,STATE._filmData,STATE._diary,STATE._byDir,TOP_ACTORS,extra];
+// `extra` is anything else the value depends on, compared by identity.
+function libMemo(name,fn,...extra){
+  const k=[_libVersion,STATE._films,STATE._filmData,STATE._diary,STATE._byDir,TOP_ACTORS,...extra];
   const hit=_libMemo.get(name);
-  if(hit&&hit.k.every((x,i)=>x===k[i])) return hit.v;
+  if(hit&&hit.k.length===k.length&&hit.k.every((x,i)=>x===k[i])) return hit.v;
   const v=fn();
   _libMemo.set(name,{k,v});
   return v;
@@ -4580,7 +4562,6 @@ function personHistory(name){
     rewatches:films.reduce((s,e)=>s+(e.f.rewatchCount||0),0)};
 }
 
-// A name that opens its history. `inner` is already-escaped HTML.
 // "dir. A & B", each name a link when you have films of theirs (s from scoreWatchlistFilm)
 function dirsMetaHTML(d,s,prefix){
   const names=dirsOf(d);
@@ -4588,6 +4569,7 @@ function dirsMetaHTML(d,s,prefix){
   return (prefix??'dir. ')+dirsLabel(names.map(n=>{ const x=s&&s.dirs&&s.dirs.find(y=>y.n===n);
     return x&&x.e?personLinkHTML(n,`<span class="person-name">${esc(n)}</span>`):esc(n); }));
 }
+// A name that opens its history. `inner` is already-escaped HTML.
 function personLinkHTML(name,inner,label){
   return `<button type="button" class="person-link" onclick="openPersonModal(${esc(JSON.stringify(name))})" aria-label="${esc(label||('Your films with '+name))}">${inner}</button>`;
 }
@@ -4600,7 +4582,6 @@ function openPersonModal(name){
 }
 
 function personModalHTML(h){
-  const stars=r=>'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':'');
   const roleTag=e=>h.roles.length>1?`<span style="color:#7d7d94;font-size:10px">${e.roles.map(k=>({director:'dir.',writer:'writer',actor:'cast'})[k]).join(' · ')}</span>`:'';
   if(!h.films.length) return `<div class="eyebrow" style="margin-bottom:10px">Your history</div>
     <h2 style="font-family:'Playfair Display',Georgia,serif;font-size:22px;color:#f0e8d8;font-weight:700;margin-bottom:8px">${esc(h.name)}</h2>
@@ -4618,7 +4599,7 @@ function personModalHTML(h){
         <div style="color:${RANK_COLORS[i]};font-size:10px;font-weight:700;letter-spacing:1px">#${i+1}</div>
         <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(e.f.name)}</div>
         <div style="color:#83839b;font-size:11px">${Number.isFinite(e.f.year)?e.f.year:'—'}</div>
-        <div style="color:#c8a840;font-size:12px;margin-top:3px">${stars(e.f.rating)}</div>
+        <div style="color:#c8a840;font-size:12px;margin-top:3px">${starsText(e.f.rating)}</div>
         ${e.f.rewatchCount?`<div style="color:#7d7d94;font-size:10px">↻ ${e.f.rewatchCount} rewatch${e.f.rewatchCount!==1?'es':''}</div>`:''}
         ${roleTag(e)}
       </div></div>`;
@@ -4627,7 +4608,7 @@ function personModalHTML(h){
       <span class="mono" style="color:#83839b;font-size:11px;width:36px;flex-shrink:0">${Number.isFinite(e.f.year)?e.f.year:'—'}</span>
       <span style="color:#c8c0ae;font-size:13px;flex:1;min-width:0">${esc(e.f.name)} ${roleTag(e)}</span>
       ${e.f.rewatchCount?`<span style="color:#7d7d94;font-size:10px;flex-shrink:0">↻${e.f.rewatchCount}</span>`:''}
-      <span style="color:${e.f.rating>0?'#c8a840':'#7d7d94'};font-size:11px;flex-shrink:0">${e.f.rating>0?stars(e.f.rating):'watched'}</span>
+      <span style="color:${e.f.rating>0?'#c8a840':'#7d7d94'};font-size:11px;flex-shrink:0">${e.f.rating>0?starsText(e.f.rating):'watched'}</span>
     </div>`;
   const summary=[h.roles.map(r=>`${r.label} on ${r.n} film${r.n!==1?'s':''}`).join(' · '),
     h.avg!=null?`you average <b style="color:#c8a840">★${h.avg.toFixed(2)}</b> against your overall ★${h.gMean.toFixed(2)}`:'none rated yet',
@@ -4667,8 +4648,6 @@ function tasteChips(s,d,title,year,gMean,chip){
   return chips;
 }
 
-// `owned` drops the streaming line and JustWatch link — it's already on your
-// shelf — and adds a remove button ('modal' leaves it out of the Surprise-me card).
 // The two biggest pulls on a film's match, in words: "Fincher · thriller".
 // A bare 63 said nothing about why; the number stays in the tooltip.
 function matchReasons(s,weights){
@@ -4680,6 +4659,8 @@ function matchReasons(s,weights){
   return out.length?out.join(' · '):s.total<-0.05?'Not your usual':'A fair fit';
 }
 
+// `owned` drops the streaming line and JustWatch link — it's already on your
+// shelf — and adds a remove button ('modal' leaves it out of the Surprise-me card).
 function wlCardHTML(x,i,gMean,showPosters,owned){
   const {f,d,s}=x;
   const col=s.match>=70?'#6fbf8f':s.match>=55?'#c8a840':'#8888aa';
@@ -4747,6 +4728,27 @@ function watchlistListHTML(ranked){
   return parts.join('');
 }
 
+// The length chips and taste sliders the watchlist and the collection share
+function wlRuntimeChipsHTML(){
+  return `<span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-right:2px">Length</span>
+      ${WL_RUNTIMES.map(m=>{ const on=STATE.wlMaxRuntime===m;
+        return `<button onclick="setWlRuntime(${m})" aria-pressed="${on}" style="background:${on?'#c8a840':'#111120'};border:1px solid ${on?'#c8a840':'#1e1e2e'};color:${on?'#08080f':'#c8c0b0'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px">${m?'Up to '+(m%60?m+' min':fmtDuration(m)):'Any'}</button>`; }).join('')}`;
+}
+function wlWeightsPanelHTML(){
+  const sliders=WL_AXES.map(a=>`<div class="slider-group" style="min-width:110px;flex:1">
+      <label class="slider-label" for="sl-wl-${a.k}">${a.icon} ${a.label} <span id="lbl-wl-${a.k}" class="slider-val">${WL_WEIGHTS[a.k]}</span></label>
+      <input type="range" min="0" max="100" step="5" value="${WL_WEIGHTS[a.k]}" id="sl-wl-${a.k}" class="wslider" oninput="onWlWeight('${a.k}',this.value)"/>
+    </div>`).join('');
+  return `<div style="background:#0a0a14;border:1px solid #1a1a2a;border-radius:10px;padding:12px 16px;margin-bottom:22px">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
+        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase">What matters most</span>
+        <div style="flex:1"></div>
+        <button onclick="resetWlWeights()" style="background:none;border:none;color:#8c8ca2;font-family:inherit;font-size:11px;cursor:pointer;text-decoration:underline">Reset</button>
+      </div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">${sliders}</div>
+    </div>`;
+}
+
 function watchlistBodyHTML(){
   const wl=STATE._watchlist;
   const input=tab=>`<input id="wl-file-input" type="file" accept=".csv" multiple class="sr-only"${tab?'':' tabindex="-1"'} onchange="importWatchlistFiles(this.files);this.value=''"/>`;
@@ -4774,10 +4776,6 @@ function watchlistBodyHTML(){
     r.streamUnknown?`${r.streamUnknown} couldn't be checked`:'',
     r.notInterested?`${r.notInterested} not interested`:'',
     r.unmatched.length&&!wl.pending?`${r.unmatched.length} without data`:''].filter(Boolean).join(' · ');
-  const sliders=WL_AXES.map(a=>`<div class="slider-group" style="min-width:110px;flex:1">
-      <label class="slider-label" for="sl-wl-${a.k}">${a.icon} ${a.label} <span id="lbl-wl-${a.k}" class="slider-val">${WL_WEIGHTS[a.k]}</span></label>
-      <input type="range" min="0" max="100" step="5" value="${WL_WEIGHTS[a.k]}" id="sl-wl-${a.k}" class="wslider" oninput="onWlWeight('${a.k}',this.value)"/>
-    </div>`).join('');
   return `${input(false)}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <div style="color:#9595aa;font-size:12px;flex:1;min-width:200px">${stats}</div>
@@ -4785,9 +4783,7 @@ function watchlistBodyHTML(){
       <button class="btn-ghost btn-sm" onclick="removeWatchlist()" style="color:#9a7878;border-color:#2a1a1a">Remove</button>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-right:2px">Length</span>
-      ${WL_RUNTIMES.map(m=>{ const on=STATE.wlMaxRuntime===m;
-        return `<button onclick="setWlRuntime(${m})" aria-pressed="${on}" style="background:${on?'#c8a840':'#111120'};border:1px solid ${on?'#c8a840':'#1e1e2e'};color:${on?'#08080f':'#c8c0b0'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px">${m?'Up to '+(m%60?m+' min':fmtDuration(m)):'Any'}</button>`; }).join('')}
+      ${wlRuntimeChipsHTML()}
       <span style="width:1px;height:18px;background:#1e1e2e;margin:0 4px"></span>
       ${streamingOn()
         ? `<label style="display:flex;align-items:center;gap:6px;color:#a9a9bc;font-size:12px;cursor:pointer" title="Only films streaming on your services (or anywhere, with none picked)">
@@ -4803,14 +4799,7 @@ function watchlistBodyHTML(){
     ${wl.pending?`<div style="display:flex;align-items:center;gap:10px;background:#0c0c18;border:1px solid #1e1e2e;border-radius:8px;padding:9px 14px;margin-bottom:14px">
       <div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div>
       <div id="wl-progress" role="status" style="color:#a9a9bc;font-size:12px">${esc(wl.progress)}</div></div>`:''}
-    <div style="background:#0a0a14;border:1px solid #1a1a2a;border-radius:10px;padding:12px 16px;margin-bottom:22px">
-      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase">What matters most</span>
-        <div style="flex:1"></div>
-        <button onclick="resetWlWeights()" style="background:none;border:none;color:#8c8ca2;font-family:inherit;font-size:11px;cursor:pointer;text-decoration:underline">Reset</button>
-      </div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap">${sliders}</div>
-    </div>
+    ${wlWeightsPanelHTML()}
     ${newlyStreamingHTML(r)}
     <div id="wl-list">${watchlistListHTML(r)}</div>`;
 }
@@ -5066,10 +5055,6 @@ function ownedBodyHTML(){
     </div>`;
   }
   const r=rankOwned();
-  const sliders=WL_AXES.map(a=>`<div class="slider-group" style="min-width:110px;flex:1">
-      <label class="slider-label" for="sl-wl-${a.k}">${a.icon} ${a.label} <span id="lbl-wl-${a.k}" class="slider-val">${WL_WEIGHTS[a.k]}</span></label>
-      <input type="range" min="0" max="100" step="5" value="${WL_WEIGHTS[a.k]}" id="sl-wl-${a.k}" class="wslider" oninput="onWlWeight('${a.k}',this.value)"/>
-    </div>`).join('');
   return `${form}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <div id="own-stats" style="color:#9595aa;font-size:12px;flex:1;min-width:200px">${ownedStatsHTML(r)}</div>
@@ -5077,9 +5062,7 @@ function ownedBodyHTML(){
       <button class="btn-ghost btn-sm" onclick="clearOwned()" style="color:#9a7878;border-color:#2a1a1a">Clear all</button>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-right:2px">Length</span>
-      ${WL_RUNTIMES.map(m=>{ const on=STATE.wlMaxRuntime===m;
-        return `<button onclick="setWlRuntime(${m})" aria-pressed="${on}" style="background:${on?'#c8a840':'#111120'};border:1px solid ${on?'#c8a840':'#1e1e2e'};color:${on?'#08080f':'#c8c0b0'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px">${m?'Up to '+(m%60?m+' min':fmtDuration(m)):'Any'}</button>`; }).join('')}
+      ${wlRuntimeChipsHTML()}
       <span style="width:1px;height:18px;background:#1e1e2e;margin:0 4px"></span>
       <label style="display:flex;align-items:center;gap:6px;color:#a9a9bc;font-size:12px;cursor:pointer" title="Rank films you've already seen too, lower the more recently you watched them">
         <input type="checkbox" ${ownedRewatch()?'checked':''} onchange="setOwnedRewatch(this.checked)" style="accent-color:#b08a60;cursor:pointer"/>Include rewatches</label>
@@ -5090,14 +5073,7 @@ function ownedBodyHTML(){
     ${STATE._ownedPending?`<div style="display:flex;align-items:center;gap:10px;background:#0c0c18;border:1px solid #1e1e2e;border-radius:8px;padding:9px 14px;margin-bottom:14px">
       <div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div>
       <div role="status" style="color:#a9a9bc;font-size:12px">Looking up on TMDB…</div></div>`:''}
-    <div style="background:#0a0a14;border:1px solid #1a1a2a;border-radius:10px;padding:12px 16px;margin-bottom:22px">
-      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase">What matters most</span>
-        <div style="flex:1"></div>
-        <button onclick="resetWlWeights()" style="background:none;border:none;color:#8c8ca2;font-family:inherit;font-size:11px;cursor:pointer;text-decoration:underline">Reset</button>
-      </div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap">${sliders}</div>
-    </div>
+    ${wlWeightsPanelHTML()}
     <div id="wl-list">${ownedListHTML(r)}</div>`;
 }
 
@@ -5245,7 +5221,8 @@ function renderDataBanners(){
 // a film database cannot hold those — so they are set apart, and the "add a key"
 // advice is only given when a key would actually help.
 const SERIES_HINT=/\b(season|series|episode|miniseries|limited series)\b/i;
-const KNOWN_SERIES=new Set(['chernobyl','squid game','loki','wandavision','the queen s gambit','queen s gambit','adolescence','the bear','bear','severance','the last of us','last of us','succession','breaking bad','the sopranos','sopranos','the wire','wire','mad men','true detective','stranger things','the office','office','fleabag','sherlock','the crown','crown','black mirror','mr robot','the boys','boys','andor','the mandalorian','mandalorian','shogun','shōgun','baby reindeer','beef','the white lotus','white lotus','euphoria','ted lasso','game of thrones','house of the dragon','arcane','dark','fargo','twin peaks','band of brothers','the pacific','pacific','normal people','the night of','night of','watchmen','ozark','narcos','peaky blinders','mindhunter','the leftovers','leftovers','bojack horseman','the penguin','penguin','fallout','one piece','invincible','the studio','studio','paradise','the pitt','pitt','daredevil born again','presumed innocent','disclaimer','say nothing','black doves','dope thief','the rehearsal','rehearsal','common side effects','mo','ripley','shrinking','slow horses','silo','the diplomat','diplomat','bad sisters','pachinko','the morning show','morning show','yellowjackets','the righteous gemstones','righteous gemstones','curb your enthusiasm','barry','obi wan kenobi','ahsoka','the acolyte','acolyte','atlanta','reservation dogs','what we do in the shadows','only murders in the building','abbott elementary','the great','great','hacks','poker face','the afterparty','afterparty','veep']);
+// Stored the way normTitle gives them, so no leading "the" (The Bear is 'bear')
+const KNOWN_SERIES=new Set(['chernobyl','squid game','loki','wandavision','queen s gambit','adolescence','bear','severance','last of us','succession','breaking bad','sopranos','wire','mad men','true detective','stranger things','office','fleabag','sherlock','crown','black mirror','mr robot','boys','andor','mandalorian','shogun','baby reindeer','beef','white lotus','euphoria','ted lasso','game of thrones','house of the dragon','arcane','dark','fargo','twin peaks','band of brothers','pacific','normal people','night of','watchmen','ozark','narcos','peaky blinders','mindhunter','leftovers','bojack horseman','penguin','fallout','one piece','invincible','studio','paradise','pitt','daredevil born again','presumed innocent','disclaimer','say nothing','black doves','dope thief','rehearsal','common side effects','mo','ripley','shrinking','slow horses','silo','diplomat','bad sisters','pachinko','morning show','yellowjackets','righteous gemstones','curb your enthusiasm','barry','obi wan kenobi','ahsoka','acolyte','atlanta','reservation dogs','what we do in the shadows','only murders in the building','abbott elementary','great','hacks','poker face','afterparty','veep']);
 const SERIES_TITLE=/^(dahmer )?monsters? the .+ story$/;   // Netflix's Monster anthology: "DAHMER - Monster: The Jeffrey Dahmer Story"
 function looksLikeSeries(f){ const t=normTitle(f.name); return SERIES_HINT.test(f.name)||KNOWN_SERIES.has(t)||SERIES_TITLE.test(t); }
 function missListHTML(){
@@ -5406,7 +5383,6 @@ function nicheStats(){
 }
 
 function nicheRowHTML(r,i,sp){
-  const stars=x=>'★'.repeat(Math.floor(x))+(x%1>=0.5?'½':'');
   const t=NICHE_TIERS[nicheTier(r.eff)];
   const dir=dirsLabel(dirsOf(r.d).map(n=>personLinkHTML(n,`<span class="person-name">${esc(n)}</span>`)));
   const count=r.votes==null?'Not in the built-in database, which holds every film with 100 or more TMDB votes — so it has fewer':r.votes.toLocaleString()+' TMDB vote'+(r.votes!==1?'s':'');
@@ -5418,7 +5394,7 @@ function nicheRowHTML(r,i,sp){
       <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(r.f.name)}</div>
       <div style="color:#83839b;font-size:11px">${Number.isFinite(r.f.year)?r.f.year:'—'}${dir?' · '+dir:''}</div>
     </div>
-    ${r.f.rating>0?`<div style="color:#c8a840;font-size:12px;flex-shrink:0" title="Your rating">${stars(r.f.rating)}</div>`:''}
+    ${r.f.rating>0?`<div style="color:#c8a840;font-size:12px;flex-shrink:0" title="Your rating">${starsText(r.f.rating)}</div>`:''}
     <span class="mono" title="${esc(tip)}" style="color:${t.col};background:${t.col}14;border:1px solid ${t.col}33;border-radius:20px;padding:2px 8px;font-size:11px;flex-shrink:0;min-width:56px;text-align:center">${r.votes==null?'&lt;100':fmtVotes(r.votes)}${r.boost>1?'<span style="opacity:.6;margin-left:3px" aria-hidden="true">↗</span>':''}</span>
   </div>`;
 }
@@ -5500,7 +5476,6 @@ function hotTakes(){
 }
 
 function hotRowHTML(r,i,sp,up){
-  const stars=x=>'★'.repeat(Math.floor(x))+(x%1>=0.5?'½':'');
   const col=up?'#c8a840':'#9fb0d0';
   const dir=dirsLabel(dirsOf(r.d).map(n=>personLinkHTML(n,`<span class="person-name">${esc(n)}</span>`)));
   return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #14141f">
@@ -5511,7 +5486,7 @@ function hotRowHTML(r,i,sp,up){
       <div style="color:#83839b;font-size:11px">${Number.isFinite(r.f.year)?r.f.year:'—'}${dir?' · '+dir:''}</div>
     </div>
     <div style="text-align:right;flex-shrink:0;line-height:1.4">
-      <div style="color:#c8a840;font-size:12px" title="Your rating">${stars(r.f.rating)}</div>
+      <div style="color:#c8a840;font-size:12px" title="Your rating">${starsText(r.f.rating)}</div>
       <div style="color:#7d7d94;font-size:10px" title="TMDB average, on a 5-star scale">crowd ★${r.crowd.toFixed(1)}</div>
     </div>
     <span class="mono" style="color:${col};background:${col}14;border:1px solid ${col}33;border-radius:20px;padding:2px 8px;font-size:11px;flex-shrink:0;min-width:44px;text-align:center">${r.diff>0?'+':'−'}${Math.abs(r.diff).toFixed(1)}</span>
@@ -5571,7 +5546,7 @@ function buildHotTakesCardSVG(h,posters){
       return `${img?`<image href="${img}" x="110" y="${y-38}" width="56" height="84" preserveAspectRatio="xMidYMid slice"/>`:withP?`<rect x="110.5" y="${y-37.5}" width="55" height="83" rx="4" fill="#0f0f1c" stroke="#1e1e30"/>`:''}
         <text x="${tx}" y="${y}" fill="#f0e8d8" font-size="29" font-family="Georgia,serif" font-weight="bold">${esc(svgTrunc(r.f.name,32))}</text>
         <text x="${tx}" y="${y+30}" fill="#9595aa" font-size="18" font-family="Georgia,serif">${esc(svgTrunc([Number.isFinite(r.f.year)?r.f.year:'',dirsLabel(dirsOf(r.d))].filter(Boolean).join(' · '),44))}</text>
-        <text x="${W-110}" y="${y}" text-anchor="end" fill="#c8a840" font-size="24" font-family="Georgia,serif">${esc(svgStarsText(r.f.rating))}</text>
+        <text x="${W-110}" y="${y}" text-anchor="end" fill="#c8a840" font-size="24" font-family="Georgia,serif">${esc(starsText(r.f.rating))}</text>
         <text x="${W-110}" y="${y+30}" text-anchor="end" fill="${col}" font-size="18" font-family="Georgia,serif">${r.diff>0?'+':'−'}${Math.abs(r.diff).toFixed(1)} vs crowd ★${r.crowd.toFixed(1)}</text>`;
     }).join('');
   return shareCardFrame(W,H,`
@@ -5708,7 +5683,7 @@ function filmNiche(r,img){ return {name:r.name,lines:wrapTitle(r.name,13,3),scor
 // Under each face: how far you sit from the crowd on it, the point of the four
 function filmNicheSub(d){ return d.crowdDiff==null?(d.score*100).toFixed(1):`${(d.crowdDiff>=0?'+':'−')+Math.abs(d.crowdDiff).toFixed(1)} VS CROWD`; }
 function filmsLabel(){ const un=STATE.userName, filt=filterLabel(); return `${un?un+"'s":'Your'}${filt?' '+filt:''} Films Mount Rushmore`; }
-function filmStars(r){ return r>0?'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':''):'unrated'; }
+function filmStars(r){ return r>0?starsText(r):'unrated'; }
 function lovedMark(r){
   return r.loved===2?'<span title="One of your four Letterboxd favourites" style="color:#e07a8a;font-size:11px;margin-left:6px">♥ fave</span>'
     :r.loved===1?'<span title="You liked this on Letterboxd" style="color:#e07a8a;font-size:11px;margin-left:6px">♥</span>':'';
@@ -5914,7 +5889,7 @@ function svgFilmCards(top4,MTN_H,CARD_H){
     wrapTitle(r.name,20,2).forEach((l,li)=>{ s+=`<text x="${x+36}" y="${y0+33+li*15}" fill="#f0e8d8" font-size="11" font-family="Georgia,serif" font-weight="bold">${esc(l)}</text>`; });
     const dirs=r.d?dirsOf(r.d):[];
     s+=`<text x="${x}" y="${y0+82}" fill="#9595aa" font-size="10" font-family="Georgia,serif">${esc(svgTrunc([Number.isFinite(r.year)?r.year:'',dirsLabel(dirs)].filter(Boolean).join(' · '),28))}</text>`;
-    s+=`<text x="${x}" y="${y0+106}" fill="${cc}" font-size="15" font-family="Georgia,serif">${esc(svgStarsText(r.rating))}</text>`;
+    s+=`<text x="${x}" y="${y0+106}" fill="${cc}" font-size="15" font-family="Georgia,serif">${esc(starsText(r.rating))}</text>`;
     if(r.rewatchCount) s+=`<text x="${right}" y="${y0+105}" text-anchor="end" fill="#b08a60" font-size="10" font-family="Georgia,serif">${r.rewatchCount} rewatch${r.rewatchCount!==1?'es':''}</text>`;
     s+=r.crowdDiff!=null?`<text x="${x}" y="${y0+124}" fill="#9595aa" font-size="10" font-family="Georgia,serif">Crowd ★${r.crowd.toFixed(1)}</text><text x="${right}" y="${y0+124}" text-anchor="end" fill="${r.crowdDiff>=0?cc:'#9fb0d0'}" font-size="12" font-family="Georgia,serif" font-weight="bold">${crowdDiffText(r)}</text>`:'';
     s+=`<text x="${x}" y="${y0+146}" fill="#8c8ca2" font-size="8" font-family="Georgia,serif" letter-spacing="1.5">WHY IT'S HERE</text>`;
@@ -6051,7 +6026,6 @@ function setRtCat(cat){
 }
 
 // ─── History rendering ────────────────────────────────────────────────────────
-function histStars(r){ return r>0?'★'.repeat(Math.floor(r))+(r%1>=0.5?'½':''):''; }
 function histDate(d){ return MONTHS[+d.slice(5,7)-1]+' '+(+d.slice(8,10)); }
 
 function histTile(value,label,sub){
@@ -6151,7 +6125,7 @@ function histChips(items){
 // that moved is worth more than a tally of how often you put something on.
 function histRepeatRows(list){
   return list.map(f=>{
-    const chain=f.views.map(v=>v.rating>0?histStars(v.rating):'<span style="color:#7a7a92">unrated</span>').join('<span style="color:#4a4a60"> → </span>');
+    const chain=f.views.map(v=>v.rating>0?starsText(v.rating):'<span style="color:#7a7a92">unrated</span>').join('<span style="color:#4a4a60"> → </span>');
     const ch=f.change;
     const badge=ch==null||ch===0?'' :
       ch>0?`<span class="mono" style="color:#c8a840;font-size:11px;white-space:nowrap">▲ ${ch.toFixed(1)}</span>`
@@ -6222,7 +6196,7 @@ function histFilmCard(v,i){
   const inner=`<div class="hist-card-in" style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:12px;padding:16px;height:100%;transition:border-color .15s,background .15s">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px">
       <span style="color:${rc};font-size:10px;font-weight:700;letter-spacing:1px">#${i+1}</span>
-      <span style="color:#c8a840;font-size:12px;white-space:nowrap">${v.rating>0?histStars(v.rating):'<span style="color:#7d7d94;font-size:11px">unrated</span>'}</span>
+      <span style="color:#c8a840;font-size:12px;white-space:nowrap">${v.rating>0?starsText(v.rating):'<span style="color:#7d7d94;font-size:11px">unrated</span>'}</span>
     </div>
     <div style="font-size:15px;font-weight:600;color:#f0e8d8;line-height:1.3;margin-bottom:3px">${esc(v.name)}</div>
     <div style="color:#83839b;font-size:11px;margin-bottom:8px">${Number.isFinite(v.filmYear)?v.filmYear:'—'}</div>
@@ -6247,7 +6221,7 @@ function openHistList(year,kind,idx){
   if(kind==='month'){ rows=rows.filter(v=>v.mo===idx); title=MONTHS_LONG[idx]+(year?' '+year:''); }
   else if(kind==='dow'){ rows=rows.filter(v=>v.dow===idx); title=DOW_LONG[idx]+'s'+(year?' in '+year:''); }
   else if(kind==='rating'){ rows=rows.filter(v=>v.rating>0&&Math.round(v.rating*2)-1===idx);
-    title='Rated '+histStars((idx+1)/2)+(year?' in '+year:''); }
+    title='Rated '+starsText((idx+1)/2)+(year?' in '+year:''); }
   else if(kind==='director'){ rows=rows.filter(v=>dirsOf(v).includes(idx)); title=idx+(year?' in '+year:''); }
   else return;
   if(!rows.length) return;
@@ -6269,7 +6243,7 @@ function openHistList(year,kind,idx){
       <span class="mono" style="color:#83839b;font-size:11px;width:72px;flex-shrink:0">${v.date}</span>
       <span style="color:#c8c0ae;font-size:13px;flex:1;min-width:130px">${esc(v.name)}${v.revisit?' <span title="you had seen this before" style="color:#7d7d94">↻</span>':''}</span>
       <span class="mono" style="color:#7d7d94;font-size:11px;width:36px;flex-shrink:0">${Number.isFinite(v.filmYear)?v.filmYear:'—'}</span>
-      <span class="mono" style="color:#c8a840;font-size:11px;width:52px;text-align:right;flex-shrink:0">${v.rating>0?histStars(v.rating):'<span style="color:#7a7a92">—</span>'}</span>
+      <span class="mono" style="color:#c8a840;font-size:11px;width:52px;text-align:right;flex-shrink:0">${v.rating>0?starsText(v.rating):'<span style="color:#7a7a92">—</span>'}</span>
     </div>`).join('')}`;
   openModalEl('hist-modal');
 }
@@ -6318,7 +6292,7 @@ function buildYearCardSVG(y){
     const yy=1004+i*58;
     return `<text x="110" y="${yy}" fill="${RANK_COLORS[i]}" font-size="24" font-family="Georgia,serif" font-weight="bold">${i+1}</text>
       <text x="150" y="${yy}" fill="#f0e8d8" font-size="27" font-family="Georgia,serif">${esc(svgTrunc(v.name,40))}</text>
-      <text x="${W-110}" y="${yy}" text-anchor="end" fill="#c8a840" font-size="24" font-family="Georgia,serif">${esc(svgStarsText(v.rating))}</text>
+      <text x="${W-110}" y="${yy}" text-anchor="end" fill="#c8a840" font-size="24" font-family="Georgia,serif">${esc(starsText(v.rating))}</text>
       <text x="150" y="${yy+24}" fill="#7d7d94" font-size="17" font-family="Georgia,serif">${esc([Number.isFinite(v.filmYear)?v.filmYear:'',dirsLabel(dirsOf(v))].filter(Boolean).join(' · '))}</text>`;
   }).join('');
   const lean=(y.genreUp||[])[0];
@@ -6432,7 +6406,7 @@ function histYearSection(y,idx,earliest){
       ${y.discovered.map(d=>`<div style="display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #14141f;flex-wrap:wrap">
         <span style="color:#c8c0ae;font-size:13px;flex:1;min-width:120px">${personLinkHTML(d.name,`<span class="person-name">${esc(d.name)}</span>`)}</span>
         <span style="color:#7d7d94;font-size:11px">started with ${esc(d.first)}</span>
-        <span class="mono" style="color:#c8a840;font-size:11px;white-space:nowrap">${d.count} film${d.count!==1?'s':''}${d.avg!=null?' · ★'+d.avg.toFixed(1):''}</span>
+        <span class="mono" style="color:#c8a840;font-size:11px;white-space:nowrap">${d.count} film${d.count!==1?'s':''}${d.viewings>d.count?` (${d.viewings} viewings)`:''}${d.avg!=null?' · ★'+d.avg.toFixed(1):''}</span>
       </div>`).join('')}</div>`:''}
   </section>`;
 }
@@ -6752,7 +6726,6 @@ function scheduleRecsRender(){
 let _covTimer;
 function scheduleCoverageRefresh(){ clearTimeout(_covTimer); _covTimer=setTimeout(refreshAllCoverage,60); }
 
-// Re-run scoring (and optionally map-building) without re-fetching
 // ─── Watch history ────────────────────────────────────────────────────────────
 // Everything here reads STATE._diary — dated viewings, one row per sitting. The
 // scored lists elsewhere are per-film and undated, so none of them can answer
@@ -6869,7 +6842,7 @@ function crowdOf(rows){
   if(p.length<CROWD_MIN) return null;
   const signed=p.reduce((s,v)=>s+(v.rating-v.voteAvg),0)/p.length;
   const mad=p.reduce((s,v)=>s+Math.abs(v.rating-v.voteAvg),0)/p.length;
-  return {signed,mad,n:p.length,agree:Math.max(0,Math.min(100,Math.round((1-mad/2)*100)))};
+  return {signed,n:p.length,agree:Math.max(0,Math.min(100,Math.round((1-mad/2)*100)))};
 }
 
 // Films with more than one dated sitting. The count is the least of it — what
@@ -6904,8 +6877,7 @@ function paceOf(year, rows){
   const start=dayNum(year+'-01-01');
   const elapsed=dayNum(last)-start+1, total=dayNum((year+1)+'-01-01')-start;
   if(elapsed<PACE_MIN_DAYS||elapsed>=total) return null;
-  return {through:last, elapsed, total, pct:elapsed/total,
-    projected:Math.round(rows.length/elapsed*total)};
+  return {through:last, projected:Math.round(rows.length/elapsed*total)};
 }
 
 // Who you watched most in one year. Deliberately no minimum-films rule: a year
@@ -7016,7 +6988,6 @@ function computeHistory(){
     const byMonth=new Array(12).fill(0), byDow=new Array(7).fill(0);
     for(const v of rows){ byMonth[v.mo]++; byDow[v.dow]++; }
     const peak=byMonth.indexOf(Math.max(...byMonth));
-    const peakDow=byDow.indexOf(Math.max(...byDow));
     const rated=rows.filter(v=>v.rating>0);
     const ages=rows.map(v=>v.age).filter(a=>Number.isFinite(a));
     const newRel=ages.filter(a=>a<=0).length;
@@ -7024,22 +6995,25 @@ function computeHistory(){
     const gm=moversAgainst(profileBy(rows,genresOf),allGenre);
     const dm=moversAgainst(profileBy(rows,decadeOf),allDecade);
 
-    // Directors whose first diary entry landed this year, ranked by how much of
-    // them you went on to watch. A single film only counts as a discovery worth
-    // naming if you rated it highly — otherwise it's just a film you saw once.
+    // Directors whose first diary entry landed this year, ranked by how many of
+    // their films you went on to watch. A rewatch is the same film, so it doesn't
+    // add to the count; it only breaks ties between directors with as many films.
+    // A single film only counts as a discovery worth naming if you rated it
+    // highly — otherwise it's just a film you saw once.
     const discovered=Object.keys(firstSeen).filter(n=>+firstSeen[n].slice(0,4)===y&&firstWasNew[n])
       .map(n=>{
         const all=byDirector[n];
         const first=all.reduce((a,b)=>a.date<=b.date?a:b);
-        return {name:n,count:all.length,avg:avgOf(all),first:first.name,firstYear:first.filmYear};
+        const films=new Set(all.map(v=>v.name+'||'+v.filmYear)).size;
+        return {name:n,count:films,viewings:all.length,avg:avgOf(all),first:first.name};
       })
       .filter(d=>d.count>=2||(d.avg!=null&&d.avg>=4))
-      .sort((a,b)=>(b.count-a.count)||((b.avg||0)-(a.avg||0)))
+      .sort((a,b)=>(b.count-a.count)||(b.viewings-a.viewings)||((b.avg||0)-(a.avg||0)))
       .slice(0,5);
 
     return {year:y, viewings:rows.length,
       films:new Set(rows.map(v=>v.name+'||'+v.filmYear)).size,
-      byDow, peakDow, peakDowCount:byDow[peakDow],
+      byDow,
       medianAge:median(ages), ageKnown:ages.length,
       newReleases:newRel, newShare:ages.length?newRel/ages.length:null,
       activeDays:dayInfo.active, doubles:dayInfo.doubles, triples:dayInfo.triples,
@@ -7051,7 +7025,6 @@ function computeHistory(){
       crowd:crowdOf(rows), pace:paceOf(y,rows),
       firstTime:rows.filter(v=>!v.revisit).length,
       revisits:rows.filter(v=>v.revisit).length,
-      taggedRewatch:rows.filter(v=>v.rewatch).length,
       avgRating:avgOf(rows), ratedCount:rated.length,
       minutes:rows.reduce((a,v)=>a+v.runtime,0),
       runtimeKnown:rows.filter(v=>v.runtime>0).length,
@@ -7072,7 +7045,7 @@ function computeHistory(){
     // The full viewing list, kept so a click on any bar can name the films
     // behind it rather than leaving the reader with a number.
     rows:views,
-    byDow:allDow, peakDow:allDow.indexOf(Math.max(...allDow)),
+    byDow:allDow,
     medianAge:median(allAges), ageKnown:allAges.length,
     newShare:allAges.length?allAges.filter(a=>a<=0).length/allAges.length:null,
     activeDays:allDays.active, doubles:allDays.doubles, triples:allDays.triples,
@@ -7113,6 +7086,7 @@ function computeConformity(films, filmData){
   return{score,label,filmCount:pairs.length};
 }
 
+// Re-run scoring (and the person maps, when there is raw data) without re-fetching
 function reScoreAndRender(){
   STATE._history=null;   // director scores feed the history tie-break
   if(!STATE._byDir) return;
@@ -7533,7 +7507,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
         <b style="color:#c8c0b0">taste match</b> (how its director, writers, cast and genres have landed with you),
         <b style="color:#c8c0b0">completion</b> (how near you are to finishing them — both how far along you are
         and how few are left), and <b style="color:#c8c0b0">acclaim</b> (the film's TMDB popularity and rating).
-        The four modes are just different weightings of those same three, so each one still mixes directors you
+        The three modes are just different weightings of those same three axes, so each one still mixes directors you
         love with filmographies you're close to closing out. Nothing here is scored on films you haven't watched,
         so the wider your filmography data, the better it gets.
       </div>
