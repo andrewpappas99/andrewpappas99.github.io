@@ -122,6 +122,8 @@ body.no-posters .poster{display:none}
    a phone on its side scrolls instead of squashing. */
 @property --wr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 #wrapped{padding:0;background:#030308f2}
+/* For Safari's toolbar alone, which reads it and shows its colour; too faint to see (see tintWrapped) */
+.wr-lip{display:none;position:fixed;left:0;right:0;bottom:0;height:14px;z-index:5;pointer-events:none}
 .wr-stage{position:relative;width:min(100vw,max(56.25vh,340px));height:min(100vh,860px);width:min(100vw,max(min(56.25dvh,484px),340px));height:min(100dvh,860px);border-radius:18px;overflow:hidden;background:var(--wr-bg);color:var(--wr-ink);cursor:pointer;user-select:none;-webkit-user-select:none}
 /* Grain over the whole picture */
 .wr-stage::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.16;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -274,9 +276,21 @@ body.no-posters .poster{display:none}
 .wr-past small{display:block;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis}
 .wr-past .now .wr-po{height:14.5cqh}.wr-past .now b{font-size:clamp(40px,14cqw,68px)}
 /* The mountain */
-.wr-mtn{margin:2cqh -24px 1.4cqh;overflow:hidden;animation:none!important}
-#wr-cam{transform-origin:0 0}
-#wr-cam svg{display:block;width:100%}
+.wr-mtn{position:relative;margin:2cqh -24px 1.4cqh;overflow:hidden}
+.wr-pad>.wr-mtn{animation-name:wrIn;animation-duration:.01s}
+.wr-mtn svg,#wr-cam svg{display:block;width:100%}
+/* The picture melts into the scene instead of ending at an edge */
+.wr-mtn::after,#wr-cam::after{content:'';position:absolute;inset:0;background:linear-gradient(var(--wr-bg),transparent 9%,transparent 78%,var(--wr-bg))}
+#wr-cam::after{background:linear-gradient(var(--wr-bg) 9%,transparent 16%,transparent 71%,var(--wr-bg) 89%)}
+/* The flight past the faces fills the screen, then lands on the picture above (see runWrappedCamera) */
+.wr-fly{position:absolute;inset:0 0 auto;height:100%;overflow:hidden;animation:wrIn .5s both,wrGone .4s var(--land) forwards}
+#wr-cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.wr-fly svg text,.wr-fly svg line,.wr-fly svg image+ellipse{display:none}.wr-fly svg image{opacity:.9}
+.wr-named{position:absolute;left:24px;right:24px;bottom:60px;animation:wrNamed 1.5s both}
+.wr-named{text-shadow:0 0 14px var(--wr-bg),0 1px 3px var(--wr-bg)}.wr-named .wr-v{color:var(--wr-ac)}.wr-named p{margin:.6cqh 0 0;font-size:17px}
+@keyframes wrIn{from{opacity:0}}
+@keyframes wrGone{to{opacity:0;visibility:hidden}}
+@keyframes wrNamed{0%,74%,100%{opacity:0}0%{transform:translateY(3cqh)}16%,60%{opacity:1;transform:none}}
 .wr-row{display:flex;align-items:baseline;gap:11px;padding:.75cqh 0;font-size:16px}
 .wr-row b,.wr-row em{font:normal 400 23px/1 'League Gothic','Arial Narrow',Impact,sans-serif;color:var(--wr-ac);width:14px}
 .wr-row em{width:auto}.wr-row span{flex:1;min-width:0}
@@ -401,7 +415,7 @@ body.no-posters .poster{display:none}
   .wr-back{padding:6px 10px}.wr-back>b{font-size:18px}.wr-back em{font-size:24px}}
 @container (max-height:700px){.wr-recs>div{padding:.55cqh 0}.wr-recs .wr-po{height:10cqh}.wr-recs b{font-size:clamp(18px,5.8cqw,25px)}.wr-recs{margin-top:1cqh}}
 @container (max-height:640px){#wr-card{height:54cqh}.wr-back>b{font-size:16px}.wr-back em{font-size:20px}.wr-back small{font-size:11px}}
-@media(max-width:520px){.wr-stage{width:100vw;height:100vh;height:100dvh;border-radius:0}}
+@media(max-width:520px){.wr-stage{width:100vw;height:100vh;height:100dvh;border-radius:0}.wr-lip{display:block}}
 @media(prefers-reduced-motion:reduce){.wr-stage *,.wr-stage *::before{animation:none!important}.wr-bar.on i{width:100%}.wr-roll{overflow-y:auto}.wr-roll>div{padding-top:120px;padding-bottom:80px}}
 /* Mobile */
 @media(max-width:640px){
@@ -8306,11 +8320,10 @@ function wrappedSlides(s){
           <div class="wr-opts">${opts.map(o=>`<button onclick="guessWrapped(${d.indexOf(o)})">${esc(o.name)}</button>`).join('')}</div></div>`);
     }
     add('directors',d.length>1&&!wrapStill()?6000+d.length*1500:8000,`${Your} most-watched directors: ${d.map(x=>`${x.name}, ${n(x.films,'film')}`).join('; ')}.`,()=>{
-      const g=_wrap&&_wrap.guess, t0=wrapStill()||d.length<2?0:d.length*1.5+.6, at=x=>`animation-delay:${(t0+x).toFixed(1)}s`;
-      const svg=buildInlineSVG(d.map(x=>({name:x.name,img:x.face?posterURL(x.face.poster,'w342'):''})),`Directors of ${s.label}`,x=>n(d.find(t=>t.name===x.name).films,'film'),'0').replace('viewBox="0 0 820 440"','viewBox="88 0 612 440"');
-      return `<div class="wr-pad" style="justify-content:center"><div class="wr-v" style="${at(0)}">${g==null?'Set in stone':g===0?'You called it':`You said ${esc(d[g].name)}. The diary says`}</div>
+      const g=_wrap&&_wrap.guess, {t0,rest,fly}=wrRushmore(d), at=x=>`animation-delay:${(t0+x).toFixed(1)}s`;
+      return `${fly}<div class="wr-pad" style="justify-content:center"><div class="wr-v" style="${at(0)}">${g==null?'Set in stone':g===0?'You called it':`You said ${esc(d[g].name)}. The diary says`}</div>
         <div style="${at(.2)}">${big(top.name,88,19)}</div>
-        <div class="wr-mtn"><div id="wr-cam">${svg}</div></div>
+        ${rest}
         <div style="${at(.6)}">${d.map((x,i)=>`<div class="wr-row"><b>${i+1}</b><span>${esc(x.name)}<small>${esc(x.titles.slice(0,3).join(', '))}${x.titles.length>3?` and ${x.titles.length-3} more`:''}</small></span><em>${x.films}</em></div>`).join('')}</div></div>`; });
   }
 
@@ -8551,7 +8564,7 @@ function startWrapped(s){
   _wrap={s,slides:s.duo?duoSlides(s):s.group?groupSlides(s):s.kind==='month'?monthSlides(s):wrappedSlides(s),i:0,paused:false,guess:null,ageGuess:null,quiz:null,bracket:null,card:wrCardsFor(s)[0][0],art:null};
   // Asked for now, the pictures are in the cache by the time their scene comes up
   const ask=(f,size)=>{ const im=new Image(), u=f?posterURL(f.poster,size):''; if(u) im.src=u; return im; };
-  _wrap.warm=[...s.films.slice(0,WRAP_WALL_MAX).map(f=>ask(f,'w92')),...(s.pool||[]).map(f=>ask(f,'w342')),...s.directors.map(d=>ask(d.face,'w342')),...(s.cards||[]).map(c=>ask(c.art,'w342'))];
+  _wrap.warm=[...s.films.slice(0,WRAP_WALL_MAX).map(f=>ask(f,'w92')),...(s.pool||[]).map(f=>ask(f,'w342')),...s.directors.map(d=>ask(d.face,'w500')),...(s.cards||[]).map(c=>ask(c.art,'w342'))];
   paintWrapped();
   keepWrappedFocus();   // the year button that was pressed went with the old slide
   return true;
@@ -8584,7 +8597,7 @@ function paintWrapped(){
   paintWrappedPause(); paintSoundButton(); wakeSound();
   if(_wrap.heard!==i){ _wrap.heard=i; cueScene(sl,s); }
   runWrappedCounts();
-  if(sl.id==='directors'||sl.id==='gstone') runWrappedCamera(s.directors.length);
+  if(sl.id==='directors'||sl.id==='gstone') runWrappedCamera();
   if($('wr-card')) showWrappedCard(_wrap.card);
   if(sl.id==='send') _wrap.link=wrappedLink(s).then(u=>_wrap&&_wrap.s===s?(_wrap.url=u):u);   // ready before the tap: phones only open the share sheet straight from one
 }
@@ -8593,14 +8606,17 @@ function fitWrapped(){
   const st=document.getElementById('wr-stage'), h=st.clientHeight, k=h>0&&h<600?Math.max(.8,h/600):1;
   st.style.setProperty('--wr-k',k.toFixed(4)); st.classList.toggle('fit',k<1);
 }
-if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>{ if(_wrap) fitWrapped(); });
+if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>{ if(_wrap){ fitWrapped(); runWrappedCamera(); } });
 const WRAP_ICON={ loud:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2z"/><path d="M11 5.2a4 4 0 010 5.6M12.8 3.2a7 7 0 010 9.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>', mute:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2z"/><path d="M11.2 6.2l3.6 3.6m0-3.6l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   play:'<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>', pause:'<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>' };
-// Safari colours its toolbar from whatever fills the edge of the screen, and falls back
-// to the page's background. On a phone the scene is edge to edge, so both follow it.
+// Safari colours its toolbar from whatever is fixed to the edge of the screen, over the page's
+// background. A layer as big as the screen, like this one, keeps the first colour it had, so
+// every scene showed the opening's red. A strip along the edge is read again each time: it
+// carries a trace of the scene's colour, and the page behind it the whole of it.
 function tintWrapped(col){
   const root=document.documentElement, phone=col&&typeof matchMedia==='function'&&matchMedia('(max-width:520px)').matches;
   document.getElementById('wrapped').style.backgroundColor=phone?col:'';
+  document.getElementById('wr-lip').style.backgroundColor=phone?col+'05':'';
   document.body.style.backgroundColor=root.style.backgroundColor=phone?col:'';
   root.style.overflow=document.body.style.overflow=col?'hidden':'';
 }
@@ -8651,16 +8667,33 @@ document.addEventListener('keydown',e=>{
 });
 // The mountain, one face at a time from fourth to first, then the whole of it.
 // Focus points are the carved niches, in the scene's crop of the artwork.
-function runWrappedCamera(n){
-  const cam=document.getElementById('wr-cam');
-  if(!cam||!cam.animate||wrapStill()||n<2) return;
-  // Centred on each face, but never so far that the picture's own edge comes into view
-  const Z=2.5, pan=v=>Math.max(100-100*Z,Math.min(0,50-Z*v)).toFixed(1);
-  const at=NICHES.slice(0,n).map(p=>`translate(${pan((p.cx-88)/6.12)}%,${pan(p.cy/4.4)}%) scale(${Z})`);
+// Faces in stone, for your directors and a group's: the resting picture, the flight that
+// leads up to it, and the seconds before the words come in
+function wrRushmore(d){
+  const still=wrapStill()||d.length<2, films=x=>`${x.films} film${x.films!==1?'s':''}`, land=d.length*1.5+.9;
+  const svg=()=>buildInlineSVG(d.map(x=>({name:x.name,img:x.face?posterURL(x.face.poster,'w500'):''})),'',x=>films(d.find(t=>t.name===x.name)),'0');
+  return { t0:still?0:d.length*1.5+.6,
+    rest:`<div class="wr-mtn" style="animation-delay:${still?0:land}s">${svg().replace('viewBox="0 0 820 440"','viewBox="88 40 612 350"')}</div>`,
+    fly:still?'':`<div class="wr-fly" style="--land:${land}s" aria-hidden="true"><div id="wr-cam">${svg()}</div>${d.map((x,i)=>`<div class="wr-named" style="animation-delay:${(d.length-1-i)*1.5}s"><div class="wr-v">Number ${['one','two','three','four'][i]}</div><div class="wr-t" style="${wrFit(x.name,86,24)}">${esc(x.name)}</div><p>${films(x)}</p></div>`).join('')}</div>` };
+}
+function runWrappedCamera(){
+  const cam=document.getElementById('wr-cam'), fly=cam&&cam.parentElement, rest=document.querySelector('.wr-mtn');
+  if(!cam) return;
+  if(!cam.animate){ fly.remove(); return; }
+  // On a phone held sideways the scene is taller than the screen: the flight keeps to what shows
+  const slide=document.getElementById('wr-slide'), k=parseFloat(getComputedStyle(slide).getPropertyValue('--wr-k'))||1;
+  fly.style.height=Math.min(fly.parentElement.clientHeight,slide.clientHeight/k)+'px';
+  const was=cam.getAnimations?cam.getAnimations()[0]:null, W=fly.clientWidth, H=fly.clientHeight, n=fly.querySelectorAll('.wr-named').length;
+  // Drawn at its largest and only ever shrunk, so it stays sharp. Each face sits a little above
+  // the middle, and `z` (pixels per unit of the drawing) is what it takes to cover the screen from there.
+  const mid=.42, z=Math.max(...NICHES.slice(0,n).map(p=>Math.max((1-mid)*H/(440-p.cy),mid*H/p.cy,W/2/Math.min(p.cx,820-p.cx))));
+  cam.style.width=820*z+'px';
+  const at=(p,k)=>`translate(${(W/2-p.cx*z*k).toFixed(1)}px,${(H*mid-p.cy*z*k).toFixed(1)}px) scale(${k})`, end=W/612;
   const total=n*1500+1300, frames=[];
-  for(let k=n-1,t=0;k>=0;k--,t+=1500) frames.push({transform:at[k],offset:t/total,easing:'linear'},{transform:at[k],offset:(t+950)/total,easing:'cubic-bezier(.6,0,.2,1)'});
-  frames.push({transform:'none',offset:1});
-  cam.animate(frames,{duration:total,fill:'backwards'});
+  for(let k=n-1,t=0;k>=0;k--,t+=1500) frames.push({transform:at(NICHES[k],1),offset:t/total,easing:'linear'},{transform:at(NICHES[k],1.07),offset:(t+950)/total,easing:'cubic-bezier(.6,0,.2,1)'});
+  frames.push({transform:`translate(${-88*end}px,${rest.offsetTop-40*end}px) scale(${end/z})`,offset:1});
+  const a=cam.animate(frames,{duration:total,fill:'both'});
+  if(was){ a.currentTime=was.currentTime; if(was.playState==='paused') a.pause(); was.cancel(); }   // the screen was turned mid-flight
 }
 function wrappedToHistory(){
   const y=_wrap.s.kind==='all'?'':_wrap.s.year;
@@ -9607,8 +9640,8 @@ function groupSlides(s){
         <p>That’s ${n(s.viewings,'viewing')} of <b>${n(s.distinct,'different film')}</b>${s.hours>=48?`, or ${(s.hours/24).toFixed(0)} days end to end`:''}.${s.busy?` On ${histDate(s.busy.date)}, ${s.busy.n===s.n&&s.n===2?'you both':all(s.busy.n)} watched something.`:''}</p></div>`; });
     if(s.awards.length) add('gawards',5000+s.awards.length*1100,`And the awards go to. ${s.awards.map(a=>`${a.title}: ${a.p.name}, ${a.say}.`).join(' ')}`,`<div class="wr-pad" style="justify-content:center"><div class="wr-v">And the awards go to</div>
       <div class="wr-prizes${s.awards.length>5?' tight':''}">${s.awards.map((a,i)=>`<div style="animation-delay:${(.3+i*.7).toFixed(1)}s"><small>${esc(a.title)}</small><b class="wr-t">${esc(a.p.short)}</b><em>${esc(a.say)}</em></div>`).join('')}</div></div>`);
-    if(s.directors.length>=2) add('gstone',6000+s.directors.length*1500,`The directors you share: ${s.directors.map(d=>`${d.name}, watched by ${d.who.length} of you`).join('; ')}.`,()=>{ const d=s.directors, t0=wrapStill()?0:d.length*1.5+.6, at=x=>`animation-delay:${(t0+x).toFixed(1)}s`, svg=buildInlineSVG(d.map(x=>({name:x.name,img:x.face?posterURL(x.face.poster,'w342'):''})),`Directors you share`,x=>n(d.find(t=>t.name===x.name).films,'film'),'0').replace('viewBox="0 0 820 440"','viewBox="88 0 612 440"');
-      return `<div class="wr-pad" style="justify-content:center"><div class="wr-v" style="${at(0)}">Your shared Rushmore starts with</div><div class="wr-t" style="${wrFit(d[0].name,88,19)};${at(.2)}">${esc(d[0].name)}</div><div class="wr-mtn"><div id="wr-cam">${svg}</div></div>
+    if(s.directors.length>=2) add('gstone',6000+s.directors.length*1500,`The directors you share: ${s.directors.map(d=>`${d.name}, watched by ${d.who.length} of you`).join('; ')}.`,()=>{ const d=s.directors, {t0,rest,fly}=wrRushmore(d), at=x=>`animation-delay:${(t0+x).toFixed(1)}s`;
+      return `${fly}<div class="wr-pad" style="justify-content:center"><div class="wr-v" style="${at(0)}">Your shared Rushmore starts with</div><div class="wr-t" style="${wrFit(d[0].name,88,19)};${at(.2)}">${esc(d[0].name)}</div>${rest}
         <div style="${at(.6)}">${d.map((x,i)=>`<div class="wr-row"><b>${i+1}</b><span>${esc(x.name)}<small>${x.who.length===s.n||x.who.length>3?all(x.who.length):esc(dirsLabel(x.who))}</small></span><em>${x.films}</em></div>`).join('')}</div></div>`; });
     if(s.canon.length>=3) add('gcanon',9000,`The films you all stand behind: ${s.canon.map(x=>x.name).join(', ')}.`,`<div class="wr-pad" style="justify-content:center"><div class="wr-v">The films you all stand behind</div><div class="wr-t" style="font-size:19cqw">The canon</div>
       <div class="wr-shelf" style="--h:${s.canon.length>3?27:36}cqh">${s.canon.slice(0,s.canon.length>=6?6:3).map((x,i)=>`<span style="animation-delay:${(.3+i*.16).toFixed(2)}s">${wrPoster(x,'w185')}</span>`).join('')}</div><p><b>${esc(s.canon[0].name)}</b> leads, at ${s.canon[0].mean.toFixed(1)} stars from ${all(s.canon[0].by.length)}.</p></div>`);
@@ -10087,6 +10120,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
 <!-- ══════════════════════════════════ HOW IT WORKS MODAL -->
 <!-- Wrapped: the year as a full-screen film (see openWrapped) -->
 <div id="wrapped" class="modal-bg" role="dialog" aria-modal="true" aria-label="Your year in film" onclick="if(event.target===this)closeWrapped()">
+  <div class="wr-lip" id="wr-lip" aria-hidden="true"></div>
   <div class="wr-stage" id="wr-stage" onclick="wrappedTap(event)">
     <div class="sr-only" id="wr-say" aria-live="polite"></div>
     <div class="wr-slide" id="wr-slide"></div>
