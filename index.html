@@ -116,6 +116,49 @@ body.no-posters .poster{display:none}
 .person-link:hover .person-name{color:#f0e8d8}
 .hist-card{display:block;width:100%;text-align:left;background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:12px}
 .hist-card:hover .hist-card-in{border-color:#3a3a52;background:#111124}
+/* Wrapped: the year as a story. A phone-shaped stage on a wide screen, edge to
+   edge on a phone; type is sized off the stage (cqw/cqh), not the window. */
+#wrapped{padding:0;background:#030308f2}
+.wr-stage{position:relative;width:min(100vw,max(56.25vh,340px));height:min(100vh,860px);width:min(100vw,max(min(56.25dvh,484px),340px));height:min(100dvh,860px);container-type:size;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;background:var(--wr-bg,#12101c);transition:background .5s;cursor:pointer;user-select:none;-webkit-user-select:none}
+.wr-bars{display:flex;gap:4px;padding:14px 16px 0}
+.wr-bar{flex:1;height:3px;border-radius:3px;background:#ffffff2e;overflow:hidden}
+.wr-bar i{display:block;height:100%;width:0;background:#f0e8d8}
+.wr-bar.done i,.wr-bar.hold i{width:100%}
+.wr-bar.on i{animation:wrFill 8s linear forwards}
+.paused .wr-bar.on i{animation-play-state:paused}
+@keyframes wrFill{to{width:100%}}
+.wr-top{display:flex;align-items:center;gap:4px;padding:8px 10px 0 16px;color:#f0e8d8b0;font-size:12px}
+.wr-btn{background:none;border:none;color:#f0e8d8;cursor:pointer;width:40px;height:40px;font-size:16px;line-height:1;border-radius:50%}
+.wr-btn:hover{background:#ffffff1a}.wr-btn:disabled{opacity:.25;cursor:default}
+.wr-btn:focus-visible,.wr-pill:focus-visible{outline:2px solid #f0e8d8;outline-offset:2px}
+.wr-slide{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:8px 26px}
+.wr-in{margin:auto 0;width:100%;font-variant-numeric:lining-nums}
+.wr-in>*{animation:fadeUp .6s both}
+.wr-in>:nth-child(2){animation-delay:.15s}.wr-in>:nth-child(3){animation-delay:.35s}.wr-in>:nth-child(4){animation-delay:.55s}.wr-in>:nth-child(n+5){animation-delay:.75s}
+.wr-k{color:var(--wr-ac);font-size:14px;margin-bottom:10px;line-height:1.5}
+.wr-h{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:#f7f0e2;font-size:clamp(28px,9.5cqw,46px);line-height:1.08;overflow-wrap:anywhere}
+.wr-big{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:var(--wr-ac);font-size:clamp(72px,min(34cqw,24cqh),170px);line-height:.95;letter-spacing:-.03em}
+.wr-p{color:#e8dfceD9;font-size:16px;line-height:1.55;margin-top:14px}
+.wr-p b{color:#fff}
+.wr-row{display:flex;align-items:center;gap:12px;padding:7px 0;color:#f7f0e2;font-size:16px}
+.wr-row small{display:block;color:#e8dfcea8;font-size:12px;margin-top:2px}
+.wr-row>span:nth-child(2){flex:1;min-width:0}
+.wr-n{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:var(--wr-ac);width:22px;font-size:20px}
+.wr-chart{display:flex;align-items:flex-end;gap:5px;height:clamp(90px,24cqh,190px);margin-top:22px}
+.wr-chart>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px;color:#e8dfceb8}
+.wr-chart i{display:block;border-radius:4px 4px 0 0;background:#ffffff38;margin-bottom:6px;flex-shrink:0}
+.wr-chart .pk{color:#fff}.wr-chart .pk i{background:var(--wr-ac)}
+.wr-posters{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px}
+.wr-posters>div{color:#f7f0e2;font-size:13px;line-height:1.3;min-width:0}
+.wr-posters .poster{display:flex!important;width:auto!important;height:clamp(110px,24cqh,205px)!important;aspect-ratio:2/3;margin-bottom:7px}
+.wr-posters small{display:block;color:var(--wr-ac);font-size:12px;margin-top:2px}
+.wr-foot{display:flex;justify-content:space-between;align-items:center;padding:0 10px 10px;color:#f0e8d88c;font-size:12px}
+.wr-pill{border:1px solid #f0e8d866;background:none;color:#f0e8d8;border-radius:100px;padding:10px 18px;font-size:14px;cursor:pointer}
+.wr-pill:hover{background:#ffffff1a}
+.wr-pill.go{background:#f0e8d8;color:#14101c;border-color:#f0e8d8;font-weight:bold}
+.wr-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+@media(max-width:520px){.wr-stage{width:100vw;height:100vh;height:100dvh;border-radius:0}}
+@media(prefers-reduced-motion:reduce){.wr-bar.on i{animation:none;width:100%}.wr-in>*{animation:none}.wr-stage{transition:none}}
 /* Mobile */
 @media(max-width:640px){
   .nav-inner{height:auto;padding:8px 12px;gap:6px}
@@ -239,6 +282,7 @@ body.no-posters .poster{display:none}
       </div>
       <div style="flex:1"></div>
       <div class="nav-actions" style="display:flex;gap:6px;flex-shrink:0;align-items:center">
+        <button id="wrapped-btn" class="btn-ghost btn-sm" onclick="openWrapped()" style="display:none;color:#e6c65c;border-color:#c8a84066">✨ Wrapped</button>
         <button class="btn-gold btn-sm" onclick="shareResults()">🔗 Share</button>
         <button class="btn-ghost btn-sm" onclick="downloadPNG()">↓ PNG</button>
         <button class="btn-ghost btn-sm" onclick="exportCache()">↓ Save Data</button>
@@ -403,7 +447,7 @@ const WL_MAX_FILMS = 3000;   // Letterboxd watchlists can be long; beyond this i
 //   acclaim    — the film's own standing (TMDB popularity rank + rating)
 const REC_MODES = {
   balanced:      {label:'Balanced',      icon:'🎯', hint:'A bit of everything',            affinity:.40, completion:.30, acclaim:.30, invert:false},
-  essentials:    {label:'Essentials',    icon:'⭐', hint:'The famous ones you have missed', affinity:.30, completion:.10, acclaim:.60, invert:false},
+  essentials:    {label:'Essentials',    icon:'⭐', hint:'The famous ones you have missed', affinity:.30, completion:.10, acclaim:.60, invert:false, recentFame:.5},
   deepcuts:      {label:'Deep Cuts',     icon:'🔦', hint:'Obscure films by people you love', affinity:.50, completion:.15, acclaim:.35, invert:true}
 };
 const REC_LIMIT = 36;
@@ -423,7 +467,31 @@ const REC_REPEAT_DIR = 0.98, REC_REPEAT_VIA = 0.99;
 // Added to the score of a film already on your Letterboxd watchlist: you said so.
 // 0.06 beat 0.03 on the forward test (MRR 0.245 vs 0.225); much higher and Deep
 // Cuts fills with the well-known films on the watchlist.
+// One value for every mode: a smaller boost in Essentials (0, 0.03, 0.045) or
+// Deep Cuts (0, 0.02, 0.04) reached no more of what people went on to watch, and
+// none at all in Deep Cuts cost MRR (eval-recs.js --compare, Nov 2026, 122 films).
 const REC_WATCHLIST_BOOST = 0.06;
+// New releases come into the pool on their own: films from the last
+// REC_RECENT_YEARS years with a director, writer or top-billed actor you like at
+// REC_RECENT_MIN_V or better (actors and writers only with "actors and writers"
+// on). They were a quarter of the films people watched next that no filmography
+// brought in — a director's newest film is never a gap in their filmography — and
+// the boost lifts them, since people do watch what's just out: REC_RECENT_BOOST for
+// any of them, plus up to REC_RECENT_FAME_BOOST by how widely seen the film is. New
+// films a few thousand people have rated were watched ten times as often as the
+// rest of the pool, obscure ones hardly more than anything else.
+// (Essentials takes half the second part: its acclaim axis already counts fame, and
+// the full lift filled the list with new releases for no more hits.) At most
+// REC_RECENT_MAX of them make the page, or the list turns into a release calendar.
+// The watchlist was tried as a source too (every watchlist film, whoever made it):
+// it reached a dozen more of those films but put none in the top 36, and in
+// Essentials its famous films crowded out 3–4 hits (eval-recs.js --compare,
+// Nov 2026, 122 films). The boost above still applies to watchlist films the
+// other sources bring in.
+const REC_RECENT_YEARS = 2, REC_RECENT_MIN_V = 0.2;
+// 1: a candidate with nothing to complete takes the pool's average completion; 0: zero
+const REC_IMPUTE_COMPLETION = 1;
+const REC_RECENT_BOOST = 0.05, REC_RECENT_FAME_BOOST = 0.12, REC_RECENT_MAX = 8;
 // "Because you loved X": a recommendation that shares enough people with one of
 // your favourites or films rated REC_SEED_MIN_RATING+ (up to REC_SEEDS of them)
 // says so on its card. A shared director scores 3, a writer 2 and a top-billed
@@ -434,7 +502,10 @@ const REC_WATCHLIST_BOOST = 0.06;
 const REC_SEEDS = 40, REC_SEED_MIN_RATING = 4.5, REC_SEED_MIN_SIM = 3;
 const REC_SEED_ACTORS = 3;   // a seed's top-billed cast that counts
 // Taste weights for recommendations. Acclaim is its own axis there, so it's zero here.
-const REC_TASTE_WEIGHTS = { director:30, writer:15, actor:25, genre:20, acclaim:0 };
+// The director leads: of the four, only the director score told the films people went
+// on to watch and like from the rest of the pool. Writers were close to a coin toss
+// (eval-recs.js --rolling, Dec 2026, about 330 films; was 30/15/25/20).
+const REC_TASTE_WEIGHTS = { director:50, writer:5, actor:20, genre:15, acclaim:0 };
 // Acclaim reads a film's TMDB average against how many votes stand behind it: a
 // rating is pulled toward an ordinary REC_VA_PRIOR as if REC_VA_PRIOR_VOTES more
 // people had given that, so ten fans can't outscore ten thousand. Deep Cuts wants
@@ -1241,9 +1312,12 @@ function lookupFilmsInDB(films){
 // Re-check them against the database this visit loaded, tail included.
 async function rematchMisses(){
   const runId=STATE.runId;
-  if(!(STATE._missList||[]).length||!STATE._filmData||!STATE._films) return 0;
+  if(!STATE._filmData||!STATE._films) return 0;
   if(!_tailDone) await loadDBTail();
   if(STATE.runId!==runId||!STATE._filmData) return 0;
+  const onLists=rematchLists();
+  if(onLists) showToast(`${onLists} more film${onLists!==1?'s':''} on your lists matched by the updated film database`);
+  if(!(STATE._missList||[]).length) return 0;
   const {filmData}=lookupFilmsInDB(STATE._missList);
   const n=Object.keys(filmData).length;
   if(!n) return 0;
@@ -1255,6 +1329,28 @@ async function rematchMisses(){
   window.scrollTo(0,y);
   showToast(`${n} more film${n!==1?'s':''} matched by the updated film database`);
   return n;
+}
+
+// The same for the watchlist and the collection, which keep their own lookups.
+// Watchlist films already seen are never ranked, so they are left alone.
+function rematchLists(){
+  const wl=STATE._watchlist, own=ownedList();
+  const fill=(list,skip)=>{
+    let n=0;
+    for(const f of list.films){
+      const k=f.name+'||'+f.year;
+      if(list.data[k]||(skip&&skip(f))) continue;
+      const m=letterboxdDBMatch(f);
+      if(m&&m.data){ list.data[k]=m.data; n++; }
+    }
+    return n;
+  };
+  const seen=wl&&librarySeenIndex();
+  const onWl=wl?fill(wl,f=>isSeenIn(seen,f)):0, onOwn=fill(own);
+  if(onOwn) saveOwned();
+  if(onWl) schedulePersist();
+  if(onWl||onOwn) renderRecsPanel();
+  return onWl+onOwn;
 }
 
 // The unmatched list is kept so the banner can name the films rather than only
@@ -1807,6 +1903,7 @@ async function startAnalysis(){
     upd(100,''); renderResults(); showPage('page-results');
     // Ranked after the results are up: its TMDB pass can take a while, and the
     // panel shows its own progress rather than holding the whole page hostage.
+    rematchLists();   // the collection outlives any one upload; its misses get another look
     if(wlRows.length) setWatchlist(dedupeWatchlist(wlRows));
     if(tmdbKey&&todo.length) runBackgroundLookups(todo,tmdbKey,thisRunId);
     const notes=[skipped.length?`Skipped ${skipped.join(', ')} — no film list inside`:'', wlError?'Watchlist not loaded: '+wlError:''].filter(Boolean);
@@ -1920,8 +2017,17 @@ async function runBackgroundLookups(todo,key,runId){
       : n>0?`${n} more film${n!==1?'s':''} matched on TMDB — scores updated`:'TMDB lookups finished — scores updated');
   } else if(!failed&&!run.skipped) showToast('TMDB had none of the missing films either');   // a failure already said why
   renderBgStatus();
-  if(!STATE.directors.length&&!STATE.writers.length&&!STATE.actors.length)
+  if(nobodyQualifies())
     showError(`Could not identify enough crew/cast data with ${MIN_FILMS}+ rated films per person.`);
+}
+// Whether the library itself has nobody to rank. The three lists can also be empty
+// because of a genre or decade chip, hidden people or the minimum-films slider,
+// and those are undone on the results page — an error page would take that away.
+function nobodyQualifies(){
+  if(STATE.directors.length||STATE.writers.length||STATE.actors.length) return false;
+  if(!STATE._films||!STATE._filmData) return true;
+  const all=buildPersonMaps(STATE._films,STATE._filmData), min=Math.min(MIN_FILMS,3);
+  return ![all.byDir,all.byWriter,all.byActor].some(m=>computeScores(m,all.globalMean,min).length);
 }
 
 function renderBgStatus(){
@@ -1965,6 +2071,7 @@ function resetSettings(){
   STATE.wlMaxRuntime=0; STATE.recPeople=true; STATE.wlStreamOnly=false;
 }
 function resetApp(){
+  const saved=flushPersist();   // a save still waiting its turn would find nothing left to save
   STATE.runId++;
   if(STATE.abortController){STATE.abortController.abort();STATE.abortController=null;}
   if(STATE._refineAbort){STATE._refineAbort.abort();STATE._refineAbort=null;}
@@ -1980,6 +2087,7 @@ function resetApp(){
   document.getElementById('file-input').value='';
   document.getElementById('drop-label').textContent='Drop your Letterboxd export here or click to browse';
   switchCat('directors'); showPage('page-upload'); renderResumeCard();
+  if(saved) saved.then(renderResumeCard);   // the card appears once the write lands
 }
 
 // ─── Remembered session ───────────────────────────────────────────────────────
@@ -2024,19 +2132,21 @@ function schedulePersist(){
   },PERSIST_DELAY);
 }
 function flushPersist(){
-  if(!_persistDirty||_persistOff) return;
+  if(!_persistDirty||_persistOff) return null;
   clearTimeout(_persistTimer);
-  persistSession();
+  return persistSession();
 }
 async function persistSession(){
   _persistDirty=false;
   if(!STATE._byDir) return;
+  const gen=_persistGen;
   try{
-    const payload=JSON.stringify(buildSavePayload());
+    // Without the export time, which made every payload differ from the last
+    const payload=JSON.stringify(Object.assign(buildSavePayload(),{exportedAt:undefined}));
     if(payload===_lastPersisted) return;
     const rec={savedAt:Date.now(),userName:STATE.userName||'',films:(STATE._films||[]).length,payload};
     await idbDo('readwrite',st=>st.put(rec,SESSION_KEY));
-    _lastPersisted=payload;
+    if(gen===_persistGen) _lastPersisted=payload;   // Forget during the write means nothing is saved
   }catch(e){ console.warn('Could not remember this session',e); }
 }
 if(typeof window!=='undefined'&&window.addEventListener){
@@ -2124,6 +2234,8 @@ const LB_FEED_MAX=50;
 const LB_USER_RE=/^[A-Za-z0-9_]{1,40}$/;
 const LB_NOLINK_KEY='cmr_lb_nolink';
 const LB_RECHECK_MS=30*60*1000;   // a tab left open re-checks when it comes back into view
+const LB_RETRY_MS=5*60*1000;      // ...but not this soon after a check that failed
+let _lbTriedAt=0;
 
 // Accepts "name", "@name" or a pasted profile URL.
 function cleanLbUser(v){
@@ -2199,6 +2311,7 @@ async function syncLetterboxd(opts){
   if(!LB_PROXY||!STATE.lbUser||!(STATE._diary||[]).length||!STATE._films){ renderLbSync(); return; }
   const runId=STATE.runId, my=++_lbSyncRun;
   const stale=()=>STATE.runId!==runId||my!==_lbSyncRun;
+  _lbTriedAt=Date.now();
   STATE._lbSync={state:'checking'}; renderLbSync();
   let body=null, status=0;
   try{
@@ -2210,7 +2323,7 @@ async function syncLetterboxd(opts){
   if(status===404){ STATE._lbSync={state:'no-user'}; renderLbSync(); return; }
   if(!(status===200&&body&&Array.isArray(body.entries))){
     STATE._lbSync=null; renderLbSync();
-    showToast('Couldn’t reach Letterboxd — showing your saved data');
+    if(!(opts&&opts.quiet)) showToast('Couldn’t reach Letterboxd — showing your saved data');
     return;
   }
   const plan=planFeedMerge(body.entries,STATE._diary);
@@ -2278,12 +2391,13 @@ function renderLbSync(){
   el.innerHTML=html; el.style.display=html?'':'none';
 }
 
+function lbRecheckDue(now){ return now-(STATE.lbSyncedAt||0)>LB_RECHECK_MS&&now-_lbTriedAt>LB_RETRY_MS; }
 // A tab left open for days picks up new logs when it's looked at again
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!LB_PROXY||!STATE.lbUser) return;
   const page=document.getElementById('page-results');
-  if(!page||!page.classList.contains('active')||(STATE._lbSync&&STATE._lbSync.state==='checking')) return;
-  if(Date.now()-(STATE.lbSyncedAt||0)>LB_RECHECK_MS) syncLetterboxd();
+  if(!page||!page.classList.contains('active')||(STATE._lbSync&&['checking','no-user'].includes(STATE._lbSync.state))) return;
+  if(lbRecheckDue(Date.now())) syncLetterboxd({quiet:true});   // nobody asked for this one, so a failure stays quiet
 });
 
 // ─── Cache Export ─────────────────────────────────────────────────────────────
@@ -2562,6 +2676,13 @@ function normTitle(t){
     .replace(/^(the|a|an)\s+/,'')
     .replace(NON_WORD,' ')
     .trim();
+}
+
+// For searching names: case and accents aside, "timothee" finds Timothée. Unlike
+// normTitle it keeps punctuation and a leading "the", which are part of a name.
+const FOLD_LETTERS={'ø':'o','ł':'l','đ':'d','ð':'d','þ':'th','æ':'ae','œ':'oe','ß':'ss','ı':'i'};
+function foldText(s){
+  return String(s).toLowerCase().normalize('NFD').replace(DIACRITICS,'').replace(/[øłđðþæœßı]/g,c=>FOLD_LETTERS[c]);
 }
 
 const SUBTITLE_MIN=5;   // don't let a 2-3 letter title swallow a longer one
@@ -3997,7 +4118,7 @@ function buildRecommendations(mode,limit=REC_LIMIT){
   STATE.directors.forEach(d=>{
     const cov=getCoverage(d);
     if(!cov||!cov.missing.length) return;
-    for(const f of cov.missing) add(f,{director:d.name,cov});
+    for(const f of cov.missing) add(f,{director:d.name,cov,src:'director'});
   });
 
   const seeds=recSeeds();
@@ -4018,7 +4139,7 @@ function buildRecommendations(mode,limit=REC_LIMIT){
       const unseen=theirs.filter(f=>!isSeenIn(seenIdx,{name:f.title,year:f.y}));
       const e=(theirs[0]&&theirs[0].role==='writer'?taste.writer:taste.actor).get(name);
       const via0={name,role:theirs[0]?theirs[0].role:'actor',left:unseen.length,seen:e?e.count:0};
-      for(const f of unseen) add(f,{via:Object.assign({},via0,{role:f.role})});
+      for(const f of unseen) add(f,{via:Object.assign({},via0,{role:f.role}),src:'people'});
     }
     // Directors short of qualifying, by how much you liked what you saw
     const qualified=new Set(STATE.directors.map(d=>d.name)), dIdx=directorIndex();
@@ -4028,9 +4149,12 @@ function buildRecommendations(mode,limit=REC_LIMIT){
       const theirs=dIdx[name].filter(isFeature);
       const unseen=theirs.filter(f=>!isSeenIn(seenIdx,{name:f.title,year:f.y}));
       const via={name,role:'director',left:unseen.length,seen:e.count};
-      for(const f of unseen) add(f,{via});
+      for(const f of unseen) add(f,{via,src:'people'});
     }
   }
+  // New releases with someone you like in them
+  for(const {f,via} of recentCandidates(STATE.recPeople))
+    if(!isSeenIn(seenIdx,{name:f.title,year:f.y})) add(f,{via,src:'recent'});
   // Label what's in the pool with the loved film it's closest to
   tagSeeded(seeds,idx||peopleIndex(uniq(seeds.flatMap(x=>x.actors)),uniq(seeds.flatMap(x=>x.writers))),cands);
 
@@ -4054,42 +4178,55 @@ function buildRecommendations(mode,limit=REC_LIMIT){
     // actor or writer who brought it in, the same way: how much of their work
     // you've seen, and how much is left.
     const v=c.via;
+    // A new release outside every filmography has nothing to complete.
     const viaPct=v&&v.left>=0?v.seen/((v.seen+v.left)||1):0;
     const completion=inCov?0.5*(cov.pct/100)+0.5*(1/Math.log2(remaining+2))
-      :v?0.5*viaPct+0.5*(1/Math.log2(v.left+2)):0;
+      :v&&v.left>=0?0.5*viaPct+0.5*(1/Math.log2(v.left+2)):0;
     const va=f.va||d.voteAvg||null;
     const {fame:pop,q,deep}=recAcclaim(va,recVotes(f,d),f.rank,f.y,dbSize);
     const acclaim=w.invert?0.5*deep+0.5*q:0.5*pop+0.5*q;   // obscure but good, or famous and good
     const dFull=Object.assign({},d,{director:dirName,voteAvg:va});
     const s=scoreWatchlistFilm(dFull,taste,REC_TASTE_WEIGHTS);
     scored.push({title:f.title,year:f.y,genres:f.g||'',va,rank:f.rank,pop,runtime:d.runtime||f.rt||0,poster:f.poster||d.poster||null,
-      director:dirName,dirRank:dd?STATE.directors.indexOf(dd)+1:null,via:c.via||null,seed:c.seed||null,
+      director:dirName,dirRank:dd?STATE.directors.indexOf(dd)+1:null,via:c.via||null,seed:c.seed||null,src:c.src||null,
       remaining,covPct:inCov?cov.pct:null,covSeen:inCov?cov.seen:null,covTotal:inCov?cov.total:null,
-      exact:inCov&&cov.source==='tmdb',d:dFull,s,completion,acclaim,
+      exact:inCov&&cov.source==='tmdb',d:dFull,s,completion,hasCompletion:inCov||!!(v&&v.left>=0),acclaim,
       onWatchlist:!!wlIdx&&isSeenIn(wlIdx,{name:f.title,year:f.y})});
   }
   // Taste totals sit in a narrow band, so spread them over 0..1 before blending,
   // or the affinity axis would barely move the ranking.
   let lo=Infinity, hi=-Infinity;
   for(const r of scored){ lo=Math.min(lo,r.s.total); hi=Math.max(hi,r.s.total); }
+  // A film outside every filmography (a new release brought in by itself) has no
+  // completion to read. Zero there would sink it as if it were
+  // the furthest from done; it takes the pool's average instead.
+  const recentFrom=new Date().getFullYear()-REC_RECENT_YEARS+1;
+  const withComp=scored.filter(r=>r.hasCompletion);
+  const compMean=REC_IMPUTE_COMPLETION&&withComp.length?withComp.reduce((t,r)=>t+r.completion,0)/withComp.length:0;
   for(const r of scored){
     r.affinity=hi>lo?(r.s.total-lo)/(hi-lo):0.5;
-    r.score=(w.affinity*r.affinity+w.completion*r.completion+w.acclaim*r.acclaim)/wSum
-      +(r.onWatchlist?REC_WATCHLIST_BOOST:0);
+    r.recent=r.year>=recentFrom;
+    const comp=r.hasCompletion?r.completion:compMean;
+    r.score=(w.affinity*r.affinity+w.completion*comp+w.acclaim*r.acclaim)/wSum
+      +(r.onWatchlist?REC_WATCHLIST_BOOST:0)+(r.recent?REC_RECENT_BOOST+REC_RECENT_FAME_BOOST*(w.recentFame??1)*r.pop:0);
   }
   return diversify(scored,limit);
 }
 
 // Greedy pick: the best film left after discounting for the directors and the
 // actors or writers already on the list. `r.score` stays the film's own score.
+// New releases past REC_RECENT_MAX wait until the page is full or nothing else is left.
 function diversify(scored,limit){
   scored.sort((a,b)=>b.score-a.score);
   const dirN=new Map(), viaN=new Map(), out=[];
   const left=scored.slice();
+  let recentN=0;
   while(out.length<limit&&left.length){
+    const full=recentN>=REC_RECENT_MAX&&out.length<REC_LIMIT;
     let bi=0, bv=-Infinity;
     for(let i=0;i<left.length;i++){
       const r=left[i];
+      if(full&&r.recent) continue;
       // Sorted by raw score, and the discount only lowers it: nothing further
       // down can beat what we have once its raw score is below the best so far
       if(r.score<=bv) break;
@@ -4098,6 +4235,7 @@ function diversify(scored,limit){
     }
     const r=left.splice(bi,1)[0];
     out.push(r);
+    if(r.recent) recentN++;
     if(r.director) dirN.set(r.director,(dirN.get(r.director)||0)+1);
     if(r.via) viaN.set(r.via.name,(viaN.get(r.via.name)||0)+1);
   }
@@ -4166,6 +4304,33 @@ function watchlistIndex(){
   return idx;
 }
 
+// Films from the last REC_RECENT_YEARS years with someone you like in them: a
+// director, or with actors and writers on, a writer or top-billed actor, liked at
+// REC_RECENT_MIN_V or more. Each comes with the best-liked of them as its `via`,
+// marked recent, which leaves completion out of its score.
+// The director index is part of the key: it is rebuilt when the database's tail arrives.
+function recentCandidates(people){ return libMemo('recRecent',()=>computeRecentCandidates(people),people,directorIndex(),MIN_RUNTIME,COUNT_DOCS,REC_RECENT_YEARS,REC_RECENT_MIN_V); }
+function computeRecentCandidates(people){
+  const taste=buildTasteProfile(), dIdx=directorIndex();
+  const from=new Date().getFullYear()-REC_RECENT_YEARS+1;
+  const seen=new Set(), out=[];
+  for(const name in dIdx) for(const f of dIdx[name]){
+    if(f.y<from||seen.has(f.key)) continue;
+    seen.add(f.key);
+    if(!isFeature(f)) continue;
+    const d=parseDBEntry(FILM_DB[f.key]);
+    let best=null;
+    const consider=(n,role,map)=>{ const e=map.get(n); if(e&&e.v>=REC_RECENT_MIN_V&&(!best||e.v>best.v)) best={name:n,role,v:e.v,seen:e.count}; };
+    for(const n of dirsOf(d)) consider(n,'director',taste.dir);
+    if(people){
+      for(const n of d.writers||[]) consider(n,'writer',taste.writer);
+      for(const n of (d.actors||[]).slice(0,TOP_ACTORS)) consider(n,'actor',taste.actor);
+    }
+    if(best) out.push({f,via:{name:best.name,role:best.role,seen:best.seen,left:-1,recent:true}});
+  }
+  return out;
+}
+
 // A candidate's all-time TMDB votes: the filmography entry's own count, else the
 // lookup's, else the database row's. null when nobody knows.
 function recVotes(f,d){
@@ -4214,6 +4379,7 @@ function recCardHTML(r,i,gMean,showPosters){
   if(r.remaining!=null&&r.remaining<=3&&r.remaining>1) chips.push(chip(`${r.remaining} from complete`,'#4a9a6a'));
   if(r.onWatchlist) chips.push(chip('📋 On your watchlist','#6f9fd8','Already on your Letterboxd watchlist'));
   if(r.dirRank&&r.dirRank<=4) chips.push(chip(`Your #${r.dirRank} director`,ac));
+  if(Number.isFinite(r.year)&&r.year>new Date().getFullYear()-REC_RECENT_YEARS) chips.push(chip('🆕 New release','#5aa89a',`Released in the last ${REC_RECENT_YEARS} years`));
   chips.push(...tasteChips(r.s,r.d,r.title,r.year,gMean,chip));
   if(Number.isFinite(r.rank)&&r.rank<2500) chips.push(chip('Popular','#c8a840'));
   if(!Number.isFinite(r.rank)) chips.push(chip('Deep cut','#66667a'));
@@ -4330,7 +4496,7 @@ function renderRecsPanel(){
   el.innerHTML=header+modes+`<div class="dir-grid">${recs.map((r,i)=>recCardHTML(r,i,gMean,recPosters)).join('')}</div>
     <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:20px">
       <div style="color:#777787;font-size:11px;line-height:1.7;flex:1;min-width:240px">
-        Drawn from ${STATE.directors.length} qualifying directors${STATE.recPeople?' plus the actors and writers you rate highest':''}. Coverage marked “est.” comes from the built-in database,
+        Drawn from ${STATE.directors.length} qualifying directors${STATE.recPeople?', the actors and writers you rate highest':''} and new releases from people you like. Coverage marked “est.” comes from the built-in database,
         which only lists a director's best-known work — run ⟳ Exact filmography on the Directors tab for the full picture.
       </div>
       <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('recs')" title="Download these as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
@@ -4580,19 +4746,22 @@ function surpriseMe(){
 // first (TMDB's image host allows it) and embedded as data URIs. A poster that
 // fails just leaves its slot blank.
 const _posterData=new Map();
-async function posterDataURL(path){
-  const u=posterURL(path,'w92');
+async function posterDataURL(path,size){
+  const u=posterURL(path,size||'w92');
   if(!u) return '';
   if(_posterData.has(u)) return _posterData.get(u);
   const p=(async()=>{
     try{
-      const res=await fetch(u,{mode:'cors'});
+      // The page's own <img>s cache these files without the CORS header (TMDB only
+      // sends it when asked), and a cached copy like that fails here. Fetch afresh.
+      const res=await fetch(u,{mode:'cors',cache:'reload'});
       if(!res.ok) return '';
       const blob=await res.blob();
       return await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result)); fr.onerror=()=>r(''); fr.readAsDataURL(blob); });
     }catch(e){ return ''; }
   })();
   _posterData.set(u,p);
+  p.then(d=>{ if(!d) _posterData.delete(u); });   // a failure isn't kept, so the next export tries again
   return p;
 }
 const WL_CARD_ROWS = 8;
@@ -4654,7 +4823,12 @@ function showAllWatchlist(){ if(STATE.recSource==='owned') STATE._ownedShowAll=t
 // #wl-list holds whichever ranked list is showing — the watchlist or the collection
 function repaintWlList(){
   const el=document.getElementById('wl-list'); if(!el) return false;
-  el.innerHTML=STATE.recSource==='owned'?ownedListHTML():watchlistListHTML();
+  const owned=STATE.recSource==='owned', r=owned?rankOwned():rankWatchlist();
+  el.innerHTML=owned?ownedListHTML(r):watchlistListHTML(r);
+  // The counts and the buttons above describe the same ranking, so they follow it
+  const st=document.getElementById(owned?'own-stats':'wl-stats');
+  if(st) st.innerHTML=owned?ownedStatsHTML(r):watchlistStatsHTML(STATE._watchlist,r);
+  document.querySelectorAll('[data-needs-ranked]').forEach(b=>{ b.disabled=!r.ranked.length; b.style.opacity=r.ranked.length?'':'.5'; });
   hydrateProviders();
   return true;
 }
@@ -4969,6 +5143,17 @@ function wlWeightsPanelHTML(){
     </div>`;
 }
 
+function watchlistStatsHTML(wl,r){
+  return [`<b style="color:#c8c0b0">${wl.films.length}</b> on the list`,
+    wl.pending?'':`<b style="color:#c8c0b0">${r.ranked.length}</b> ranked`,
+    r.seen?`${r.seen} already seen`:'',
+    r.hiddenByGenre?`${r.hiddenByGenre} outside ${esc(filterLabel())}`:'',
+    r.hiddenByRuntime?`${r.hiddenByRuntime} too long`:'',
+    r.hiddenByStream?`${r.hiddenByStream} not on ${Object.keys(SERVICES).length?'your services':'streaming'}`:'',
+    r.streamUnknown?`${r.streamUnknown} couldn't be checked`:'',
+    r.notInterested?`${r.notInterested} not interested`:'',
+    r.unmatched.length&&!wl.pending?`${r.unmatched.length} without data`:''].filter(Boolean).join(' · ');
+}
 function watchlistBodyHTML(){
   const wl=STATE._watchlist;
   const input=tab=>`<input id="wl-file-input" type="file" accept=".csv" multiple class="sr-only"${tab?'':' tabindex="-1"'} onchange="importWatchlistFiles(this.files);this.value=''"/>`;
@@ -4987,18 +5172,9 @@ function watchlistBodyHTML(){
     </div>`;
   }
   const r=rankWatchlist();
-  const stats=[`<b style="color:#c8c0b0">${wl.films.length}</b> on the list`,
-    wl.pending?'':`<b style="color:#c8c0b0">${r.ranked.length}</b> ranked`,
-    r.seen?`${r.seen} already seen`:'',
-    r.hiddenByGenre?`${r.hiddenByGenre} outside ${esc(filterLabel())}`:'',
-    r.hiddenByRuntime?`${r.hiddenByRuntime} too long`:'',
-    r.hiddenByStream?`${r.hiddenByStream} not on ${Object.keys(SERVICES).length?'your services':'streaming'}`:'',
-    r.streamUnknown?`${r.streamUnknown} couldn't be checked`:'',
-    r.notInterested?`${r.notInterested} not interested`:'',
-    r.unmatched.length&&!wl.pending?`${r.unmatched.length} without data`:''].filter(Boolean).join(' · ');
   return `${input(false)}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <div style="color:#9595aa;font-size:12px;flex:1;min-width:200px">${stats}</div>
+      <div id="wl-stats" style="color:#9595aa;font-size:12px;flex:1;min-width:200px">${watchlistStatsHTML(wl,r)}</div>
       <button class="btn-ghost btn-sm" onclick="document.getElementById('wl-file-input').click()">↑ Replace</button>
       <button class="btn-ghost btn-sm" onclick="removeWatchlist()" style="color:#9a7878;border-color:#2a1a1a">Remove</button>
     </div>
@@ -5012,9 +5188,9 @@ function watchlistBodyHTML(){
           <span id="wl-stream-status" style="color:#7d7d94;font-size:11px">${streamStatusText()}</span>`
         : `<span style="color:#7d7d94;font-size:11px">No streaming info for ${esc(REGION_NAMES[justWatchLocale()]||justWatchLocale().toUpperCase())} without a TMDB key (⚙ Setup)</span> ${regionPickerHTML()}`}
       <span style="flex:1"></span>
-      <button class="btn-gold btn-sm" onclick="surpriseMe()" ${r.ranked.length?'':'disabled style="opacity:.5"'}>🎲 Surprise me</button>
-      <button class="btn-ghost btn-sm" onclick="downloadWatchlistCard()" ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download an image of your top picks">↓ Share image</button>
-      <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('watchlist')" ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download the ranked list as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
+      <button class="btn-gold btn-sm" onclick="surpriseMe()" data-needs-ranked ${r.ranked.length?'':'disabled style="opacity:.5"'}>🎲 Surprise me</button>
+      <button class="btn-ghost btn-sm" onclick="downloadWatchlistCard()" data-needs-ranked ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download an image of your top picks">↓ Share image</button>
+      <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('watchlist')" data-needs-ranked ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download the ranked list as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
     </div>
     ${wl.pending?`<div style="display:flex;align-items:center;gap:10px;background:#0c0c18;border:1px solid #1e1e2e;border-radius:8px;padding:9px 14px;margin-bottom:14px">
       <div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div>
@@ -5199,9 +5375,7 @@ function removeOwnedFilm(k){
 // A remove keeps the add box and sliders where they are; only the list and the counts repaint
 function repaintOwnedStats(){
   const st=document.getElementById('own-stats'); if(!st||!ownedList().films.length) return false;
-  st.innerHTML=ownedStatsHTML(rankOwned());
-  repaintWlList();
-  return true;
+  return repaintWlList();
 }
 function ownedRemoveBtn(f){
   return `<button type="button" onclick="removeOwnedFilm(${esc(JSON.stringify(f.name+'||'+f.year))})" title="Remove from your collection" aria-label="Remove ${esc(f.name)} from your collection" style="background:none;border:none;color:#66667a;cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;flex-shrink:0;font-family:inherit">✕</button>`;
@@ -5262,7 +5436,7 @@ function ownedBodyHTML(){
         <div id="own-sugg" role="listbox" aria-label="Matching films" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#111120;border:1px solid #2a2a40;border-radius:8px;overflow:hidden;z-index:20;box-shadow:0 10px 30px #0008"></div>
       </div>
       <label for="own-year" class="sr-only">Year (optional)</label>
-      <input id="own-year" class="input-field" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Year" onkeydown="ownedKey(event)" oninput="this.value=this.value.replace(/\D/g,'')" style="width:92px;padding:10px 12px"/>
+      <input id="own-year" class="input-field" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Year" onkeydown="ownedKey(event)" oninput="this.value=this.value.replace(/\\D/g,'')" style="width:92px;padding:10px 12px"/>
       <button class="btn-gold btn-sm" type="submit">+ Add</button>
     </form>`;
   if(!has){
@@ -5287,8 +5461,8 @@ function ownedBodyHTML(){
       <label style="display:flex;align-items:center;gap:6px;color:#a9a9bc;font-size:12px;cursor:pointer" title="Rank films you've already seen too, lower the more recently you watched them">
         <input type="checkbox" ${ownedRewatch()?'checked':''} onchange="setOwnedRewatch(this.checked)" style="accent-color:#b08a60;cursor:pointer"/>Include rewatches</label>
       <span style="flex:1"></span>
-      <button class="btn-gold btn-sm" onclick="surpriseMe()" ${r.ranked.length?'':'disabled style="opacity:.5"'}>🎲 Surprise me</button>
-      <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('owned')" ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download the ranked list as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
+      <button class="btn-gold btn-sm" onclick="surpriseMe()" data-needs-ranked ${r.ranked.length?'':'disabled style="opacity:.5"'}>🎲 Surprise me</button>
+      <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('owned')" data-needs-ranked ${r.ranked.length?'':'disabled style="opacity:.5"'} title="Download the ranked list as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
     </div>
     ${STATE._ownedPending?`<div style="display:flex;align-items:center;gap:10px;background:#0c0c18;border:1px solid #1e1e2e;border-radius:8px;padding:9px 14px;margin-bottom:14px">
       <div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div>
@@ -5373,9 +5547,9 @@ function filterCat(cat,keepShown){
   if(sEl) ui.search=sEl.value||'';
   if(soEl) ui.sort=soEl.value||'score';
   if(!keepShown) ui.shown=CAT_PAGE;
-  const search=ui.search.toLowerCase(), sort=ui.sort;
+  const search=foldText(ui.search), sort=ui.sort;
   const rankMap={}; STATE[cat].forEach((d,i)=>rankMap[d.name]=i+1);
-  let data=[...STATE[cat]].filter(d=>!search||d.name.toLowerCase().includes(search));
+  let data=[...STATE[cat]].filter(d=>!search||foldText(d.name).includes(search));
   const covPct=d=>{ const c=cat==='directors'?getCoverage(d):null; return c?c.pct:-1; };
   data.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='rated'?b.ratedCount-a.ratedCount:sort==='rating'?b.avgRating-a.avgRating:sort==='rewatches'?b.rewatchCount-a.rewatchCount:sort==='logvq'?b.logVQNorm-a.logVQNorm:sort==='crowd'?b.crowdScore-a.crowdScore:sort==='lift'?b.liftScore-a.liftScore:sort==='peak'?b.peakScore-a.peakScore:sort==='coverage'?covPct(b)-covPct(a):byScoreThenMerit(a,b));
   const grid=document.getElementById(`grid-${cat}`), empty=document.getElementById(`empty-${cat}`), more=document.getElementById(`more-${cat}`);
@@ -5415,6 +5589,7 @@ function renderResults(){
   // itself rather than offering an empty page to ratings.csv-only uploads.
   const hasDiary=(STATE._diary||[]).length>0;
   document.getElementById('tab-btn-history').style.display=hasDiary?'':'none';
+  paintWrappedButton();
   if(!hasDiary&&STATE.currentCat==='history') STATE.currentCat='directors';
   for(const t of TABS) _dirtyPanels.add(t);
   renderPanel(TABS.includes(STATE.currentCat)?STATE.currentCat:'directors');
@@ -6556,6 +6731,7 @@ function histYearSection(y,idx,earliest){
       <div style="color:#8c8ca2;font-size:12px">${y.viewings} viewing${y.viewings!==1?'s':''} · ${y.films} film${y.films!==1?'s':''}</div>
       ${p?`<div style="color:#998870;font-size:11px;border:1px solid #33291a;background:#181206;border-radius:100px;padding:3px 10px">still running — through ${histDate(p.through)}, on pace for about ${p.projected}</div>`:''}
       <span style="flex:1"></span>
+      ${y.viewings>=WRAP_MIN?`<button class="btn-ghost btn-sm" style="color:#e6c65c;border-color:#c8a84066" onclick="openWrapped(${y.year})">✨ ${y.year} Wrapped</button>`:''}
       <button class="btn-ghost btn-sm" onclick="downloadYearCard(${y.year})" title="Download a shareable image of ${y.year}">↓ ${y.year} share card</button>
     </div>
 
@@ -7363,6 +7539,272 @@ function onSettingSlider(key, val){
   if(STATE._byDir) scheduleRender();
 }
 
+// ─── Wrapped ──────────────────────────────────────────────────────────────────
+// One diary year told as a story, a screen at a time, ending on a share card. It
+// reads the same history model as the History tab, so the two can't disagree;
+// what's added here is what a year section doesn't have: genre totals, actors, the
+// boldest rating and a "type". A slide with nothing honest to say is left out.
+const WRAP_MIN=5;          // viewings a year needs before it gets a Wrapped
+const WRAP_DOW_MIN=4;      // viewings on one weekday before it's called film night
+const WRAP_TAKE_MIN=1;     // stars from the crowd before a rating is a hot take
+const WRAP_COLORS={ intro:['#1a1230','#e6c65c'], volume:['#4a1420','#ffb38a'], rhythm:['#0e3140','#8fdcd6'],
+  genres:['#3b1748','#f0a6e0'], directors:['#14142a','#e6c65c'], actors:['#123a2a','#a8e6a1'], ratings:['#4a2a0c','#ffcf6b'],
+  type:['#1c2460','#b9c4ff'], top:['#3d0f1c','#ffc2b0'], end:['#1a1230','#e6c65c'] };
+
+function wrappedYears(){
+  const n={};
+  for(const v of STATE._diary||[]){ const y=+v.date.slice(0,4); n[y]=(n[y]||0)+1; }
+  return Object.keys(n).map(Number).filter(y=>n[y]>=WRAP_MIN).sort((a,b)=>b-a);
+}
+// The year in progress is only worth wrapping once it's nearly over; until
+// November the latest finished year leads. Every year stays a tap away.
+function wrappedDefaultYear(now){
+  const d=now||new Date(), years=wrappedYears();
+  return (d.getMonth()>=10?years[0]:years.find(y=>y<d.getFullYear()))||years[0]||null;
+}
+
+function wrappedStats(year){
+  const h=getHistory(), y=h&&h.years.find(x=>x.year===year);
+  if(!y) return null;
+  const fd=STATE._filmData||{}, rows=h.rows.filter(v=>v.y===year), dataOf=v=>fd[v.name+'||'+v.filmYear]||null;
+  const last=rows.reduce((m,v)=>v.date>m?v.date:m,'');
+  const running=year===new Date().getFullYear();
+
+  // Against last year — to the same date when this one is still running, and not
+  // at all when the diary only began partway through last year.
+  const cut=running?last.slice(5):'12-31';
+  const prevN=h.first<=(year-1)+'-01-31'?h.rows.filter(v=>v.y===year-1&&v.date.slice(5)<=cut).length:0;
+  const start=h.first.slice(0,4)===String(year)?h.first:year+'-01-01';
+  const span=dayNum(running?last:year+'-12-31')-dayNum(start)+1;
+
+  const gp=profileBy(rows,v=>v.genres);
+  const genres=Object.entries(gp.cnt).map(([key,n])=>({key,n,share:n/gp.base})).sort((a,b)=>(b.n-a.n)||a.key.localeCompare(b.key));
+
+  // Actors by distinct films, so one rewatched favourite doesn't crown its whole cast
+  const by={};
+  for(const v of rows) for(const n of new Set(((dataOf(v)||{}).actors||[]).slice(0,TOP_ACTORS))){
+    const a=by[n]||(by[n]={name:n,titles:new Map(),viewings:0,sum:0,rated:0});
+    a.titles.set(v.name+'||'+v.filmYear,v.name); a.viewings++;
+    if(v.rating>0){ a.sum+=v.rating; a.rated++; }
+  }
+  const actors=Object.values(by).map(a=>({name:a.name,films:a.titles.size,titles:[...a.titles.values()],viewings:a.viewings,avg:a.rated?a.sum/a.rated:0}))
+    .filter(a=>a.films>=2).sort((a,b)=>(b.films-a.films)||(b.viewings-a.viewings)||(b.avg-a.avg)||a.name.localeCompare(b.name));
+
+  // Same guard as Hot Takes: a film outside the database has too thin a crowd score
+  let take=null;
+  for(const v of rows){
+    if(!(v.rating>0)||!(v.voteAvg>0)) continue;
+    const diff=v.rating-v.voteAvg;
+    if(Math.abs(diff)<WRAP_TAKE_MIN||(take&&Math.abs(diff)<=Math.abs(take.diff))) continue;
+    if(!FILM_DB[v.name+'||'+v.filmYear]&&!fuzzyDBMatch({name:v.name,year:v.filmYear})) continue;
+    take={name:v.name,year:v.filmYear,rating:v.rating,crowd:v.voteAvg,diff};
+  }
+  const dated=rows.filter(v=>Number.isFinite(v.filmYear));
+  const oldest=dated.length?dated.reduce((a,b)=>b.filmYear<a.filmYear?b:a):null;
+  const s={year,y,running,through:last,prevN,everyDays:span/rows.length,
+    hours:Math.floor(y.minutes/60),hoursPartial:y.runtimeKnown<y.viewings,
+    genres,actors,take,oldest:oldest?{name:oldest.name,year:oldest.filmYear}:null,
+    again:repeatFilms(rows)[0]||null,
+    directors:y.directors.length&&y.directors[0].viewings>=2?y.directors.slice(0,4):[],
+    top4:y.top4.filter(v=>v.rating>0).map(v=>({name:v.name,year:v.filmYear,rating:v.rating,poster:(dataOf(v)||{}).poster||null})),
+    decades:new Set(dated.map(v=>v.decade)).size};
+  s.type=wrappedType(s);
+  return s;
+}
+
+// Your type: each one is a measured habit against the level where it becomes
+// notable, and the habit furthest past its level wins. The line quotes the number.
+function wrappedType(s){
+  const y=s.y, pct=x=>Math.round(x*100)+'%', multi=y.doubles+y.triples, c=y.crowd, d=s.directors[0];
+  const types=[
+    {name:'The Time Traveler',icon:'🕰',v:(y.medianAge||0)/20,line:`Half of what you watched was at least ${Math.floor(y.medianAge||0)} years old.`},
+    {name:'The First in Line',icon:'🍿',v:(y.newShare||0)/.45,line:`${pct(y.newShare||0)} of your viewings were new releases.`},
+    {name:'The Comfort Watcher',icon:'🛋',v:y.revisits/y.viewings/.35,line:`${pct(y.revisits/y.viewings)} of your viewings were films you already knew.`},
+    {name:'The Marathoner',icon:'🏃',v:y.activeDays?multi/y.activeDays/.3:0,line:`You watched two or more films on ${multi} different day${multi!==1?'s':''}.`},
+    {name:'The Tough Crowd',icon:'🧐',v:c?-c.signed/.35:0,line:c?`You rated films ${Math.abs(c.signed).toFixed(1)} stars below everyone else, on average.`:''},
+    {name:'The Enthusiast',icon:'💛',v:c?c.signed/.35:0,line:c?`You rated films ${Math.abs(c.signed).toFixed(1)} stars above everyone else, on average.`:''},
+    {name:'The Devotee',icon:'🎬',v:d?d.films/6:0,line:d?`You watched ${d.films} different films by ${d.name}.`:''}
+  ].sort((a,b)=>b.v-a.v);
+  if(types[0].v>=1) return types[0];
+  return {name:'The Omnivore',icon:'🌍',v:0,line:`${s.genres.length} genre${s.genres.length!==1?'s':''} from ${s.decades} decade${s.decades!==1?'s':''}, and no one habit ran the show.`};
+}
+
+function wrappedSlides(s){
+  const y=s.y, n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, out=[];
+  const add=(id,html,hold)=>out.push({id,html,hold:!!hold});
+  const rows=list=>list.map((r,i)=>`<div class="wr-row"><span class="wr-n">${i+1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></div>`).join('');
+  const titles=t=>t.slice(0,3).join(', ')+(t.length>3?` +${t.length-3} more`:'');
+  const chart=(counts,labels,peak)=>{ const max=Math.max(1,...counts);
+    return `<div class="wr-chart" aria-hidden="true">${counts.map((c,i)=>`<div class="${i===peak?'pk':''}">${c?c:''}<i style="height:${c?Math.max(3,Math.round(c/max*72)):1}%"></i>${labels[i]||'&nbsp;'}</div>`).join('')}</div>`; };
+
+  add('intro',`<div class="wr-k">${esc(STATE.userName?STATE.userName+"'s":'Your')} year in film</div><div class="wr-big">${s.year}</div>
+    <div class="wr-p">${s.running?`Everything in your diary through ${histDate(s.through)}.`:'Everything in your diary, January to December.'}</div>
+    <div class="wr-pills"><button class="wr-pill go" onclick="stepWrapped(1)">Roll it</button></div>
+    ${wrappedYears().length>1?`<div class="wr-pills">${wrappedYears().filter(v=>v!==s.year).slice(0,6).map(v=>`<button class="wr-pill" onclick="showWrappedYear(${v})">${v}</button>`).join('')}</div>`:''}`,true);
+
+  const diff=y.viewings-s.prevN;
+  add('volume',`<div class="wr-k">You pressed play</div><div class="wr-big">${y.viewings}</div><div class="wr-h">time${y.viewings!==1?'s':''}</div>
+    <div class="wr-p">${s.hours?`That's ${s.hoursPartial?'at least ':''}<b>${n(s.hours,'hour')}</b> of film. `:''}${s.everyDays>1.15?`One every <b>${s.everyDays.toFixed(1)} days</b>.`:`About <b>${(1/s.everyDays).toFixed(1)} a day</b>.`}</div>
+    ${s.prevN?`<div class="wr-p">${diff?`<b>${Math.abs(diff)} ${diff>0?'more':'fewer'}</b> than`:'Exactly level with'} ${s.year-1}${s.running?' by the same date':''}.</div>`:''}
+    ${s.again?`<div class="wr-p">You watched <b>${esc(s.again.name)}</b> ${s.again.count===2?'twice':s.again.count+' times'}.</div>`:''}`);
+
+  const dow=dowClaim(y.byDow);
+  add('rhythm',`<div class="wr-k">Your busiest month was</div><div class="wr-h">${MONTHS_LONG[y.peakMonth]}</div>${chart(y.byMonth,MONTHS.map(m=>m[0]),y.peakMonth)}
+    <div class="wr-p">${dow&&dow.clear&&dow.n>=WRAP_DOW_MIN?`<b>${DOW_LONG[dow.i]}</b> was film night, with ${n(dow.n,'viewing')}. `:''}${y.streak>2?`Your longest streak ran <b>${y.streak} days</b>.`:''}</div>`);
+
+  if(s.genres.length>=2){
+    const g=s.genres.slice(0,5);
+    add('genres',`<div class="wr-k">The genre you kept choosing</div><div class="wr-h">${esc(g[0].key)}</div>
+      <div style="margin-top:20px">${g.map((x,i)=>`<div style="margin-bottom:13px"><div style="display:flex;justify-content:space-between;color:#f7f0e2;font-size:15px;margin-bottom:5px"><span>${esc(x.key)}</span><span>${Math.round(x.share*100)}%</span></div><div style="height:8px;border-radius:8px;width:${Math.max(2,x.share/g[0].share*100).toFixed(1)}%;background:${i?'#ffffff40':'var(--wr-ac)'}"></div></div>`).join('')}</div>
+      <div class="wr-p" style="font-size:13px">Share of viewings. Most films carry more than one genre.</div>`);
+  }
+  if(s.directors.length){
+    const d=s.directors[0];
+    add('directors',`<div class="wr-k">You spent the most time with</div><div class="wr-h">${esc(d.name)}</div>
+      ${s.directors.length===4?`<div style="margin:18px -26px 10px" aria-hidden="true">${buildInlineSVG(s.directors.map(x=>({name:x.name})),`Directors of ${s.year}`,x=>n(s.directors.find(t=>t.name===x.name).films,'film'),'0')}</div>`:'<div style="height:16px"></div>'}
+      <div>${rows(s.directors.map(x=>[x.name,`${n(x.films,'film')}: ${titles(x.titles)}`]))}</div>`);
+  }
+  if(s.actors.length){
+    const a=s.actors[0];
+    add('actors',`<div class="wr-k">The face you saw most</div><div class="wr-h">${esc(a.name)}</div>
+      <div class="wr-p">In <b>${n(a.films,'film')}</b> you watched in ${s.year}.</div>
+      <div style="margin-top:16px">${rows(s.actors.slice(0,5).map(x=>[x.name,`${n(x.films,'film')}: ${titles(x.titles)}`]))}</div>`);
+  }
+  if(y.ratedCount>=WRAP_MIN){
+    const t=s.take, pk=y.ratingHist.indexOf(Math.max(...y.ratingHist));
+    add('ratings',`<div class="wr-k">Your average rating</div><div class="wr-big">${y.avgRating.toFixed(1)}<span style="font-size:.4em"> ★</span></div>
+      ${chart(y.ratingHist,['½','1','','2','','3','','4','','5'],pk)}
+      ${t?`<div class="wr-p">Your boldest call: ${esc(starsText(t.rating))} for <b>${esc(t.name)}</b>. The crowd said ${t.crowd.toFixed(1)}.</div>`:''}`);
+  }
+  add('type',`<div class="wr-k">Which makes you</div><div style="font-size:64px;line-height:1.2" aria-hidden="true">${s.type.icon}</div><div class="wr-h">${esc(s.type.name)}</div>
+    <div class="wr-p">${esc(s.type.line)}</div>${s.oldest&&s.year-s.oldest.year>=10?`<div class="wr-p">Your oldest pick was <b>${esc(s.oldest.name)}</b>, from ${s.oldest.year}.</div>`:''}`);
+  if(s.top4.length){
+    const show=anyPoster(s.top4);
+    add('top',`<div class="wr-k">Your best first watch</div><div class="wr-h" style="font-size:clamp(24px,7.5cqw,36px)">${esc(s.top4[0].name)}</div>
+      ${show?`<div class="wr-posters">${s.top4.map(f=>`<div>${posterHTML(f.poster,f.name,120,true)}${esc(f.name)}<small>${esc(starsText(f.rating))}</small></div>`).join('')}</div>`
+            :`<div style="margin-top:16px">${rows(s.top4.map(f=>[f.name,starsText(f.rating)]))}</div>`}`);
+  }
+  add('end',`<div class="wr-k">That's a wrap on ${s.year}${s.running?' (so far)':''}</div>
+    <div>${[[y.viewings,'viewings'],s.hours?[s.hours.toLocaleString(),'hours']:null,s.genres[0]?[s.genres[0].key,'top genre']:null,s.directors[0]?[s.directors[0].name,'top director']:null,s.actors[0]?[s.actors[0].name,'top actor']:null,s.top4[0]?[s.top4[0].name,'best first watch']:null].filter(Boolean)
+      .map(([v,l])=>`<div style="padding:7px 0;color:#e8dfceb8;font-size:13px">${l}<div style="font-family:'Playfair Display',Georgia,serif;font-weight:700;color:#f7f0e2;font-size:22px;line-height:1.2;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>
+    <div class="wr-pills"><button class="wr-pill go" onclick="downloadWrappedCard()">↓ Save share card</button><button class="wr-pill" onclick="wrappedToHistory()">Full ${s.year} stats</button></div>`,true);
+  return out;
+}
+
+let _wrap=null;
+function openWrapped(year){
+  if(!showWrappedYear(year||wrappedDefaultYear())) return;
+  document.body.style.overflow='hidden';
+  openModalEl('wrapped');
+}
+function showWrappedYear(year){
+  const s=wrappedStats(year);
+  if(!s) return false;
+  _wrap={s,slides:wrappedSlides(s),i:0,paused:false};
+  // The posters come near the end; asked for now, they're in the cache by then
+  _wrap.posters=s.top4.map(f=>{ const im=new Image(), u=posterURL(f.poster,'w185'); if(u) im.src=u; return im; });
+  paintWrapped();
+  keepWrappedFocus();   // the year button that was pressed went with the old slide
+  return true;
+}
+// A button that just became disabled, or was on the old slide, drops focus to the page
+function keepWrappedFocus(){
+  const el=document.getElementById('wrapped'), a=document.activeElement;
+  if(!el.classList.contains('open')||(el.contains(a)&&!a.disabled)) return;
+  document.getElementById(_wrap.i===_wrap.slides.length-1?'wr-prev':'wr-next').focus();
+}
+function closeWrapped(){
+  if(!_wrap) return;
+  _wrap=null; document.body.style.overflow='';
+  document.getElementById('wr-bars').innerHTML='';   // no bar left running to advance a closed story
+  closeModalEl('wrapped');
+}
+function paintWrapped(){
+  const {s,slides,i,paused}=_wrap, sl=slides[i], $=id=>document.getElementById(id);
+  const [bg,ac]=WRAP_COLORS[sl.id], stage=$('wr-stage');
+  stage.style.setProperty('--wr-bg',bg); stage.style.setProperty('--wr-ac',ac);
+  $('wr-bars').innerHTML=slides.map((x,j)=>`<span class="wr-bar ${j<i?'done':j===i?(sl.hold?'hold':'on'):''}"><i></i></span>`).join('');
+  $('wr-label').textContent=`${s.year} Wrapped`;
+  $('wr-slide').innerHTML=`<div class="wr-in">${sl.html}</div>`; $('wr-slide').scrollTop=0;
+  $('wr-count').textContent=`${i+1} / ${slides.length}`;
+  $('wr-prev').disabled=i===0; $('wr-next').disabled=i===slides.length-1;
+  stage.classList.toggle('paused',paused);
+  const p=$('wr-pause'); p.textContent=paused?'▶':'❚❚'; p.setAttribute('aria-label',paused?'Play':'Pause');
+}
+function stepWrapped(d){
+  if(!_wrap) return;
+  const i=Math.max(0,Math.min(_wrap.slides.length-1,_wrap.i+d));
+  if(i===_wrap.i) return;
+  _wrap.i=i; paintWrapped();
+  keepWrappedFocus();
+}
+function toggleWrappedPause(){
+  _wrap.paused=!_wrap.paused;
+  const p=document.getElementById('wr-pause');
+  document.getElementById('wr-stage').classList.toggle('paused',_wrap.paused);
+  p.textContent=_wrap.paused?'▶':'❚❚'; p.setAttribute('aria-label',_wrap.paused?'Play':'Pause');
+}
+// Left third goes back, the rest goes on, as every story viewer does
+function wrappedTap(e){
+  if(e.target.closest('button')) return;
+  const r=document.getElementById('wr-stage').getBoundingClientRect();
+  stepWrapped(e.clientX-r.left<r.width/3?-1:1);
+}
+document.addEventListener('keydown',e=>{
+  if(!_wrap||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')) return;
+  e.preventDefault(); stepWrapped(e.key==='ArrowRight'?1:-1);
+});
+function wrappedToHistory(){
+  const y=_wrap.s.year;
+  closeWrapped(); switchCat('history');
+  const el=document.getElementById('hist-y'+y), nav=document.querySelector('#page-results .nav');
+  if(!el) return;
+  if(nav) el.style.scrollMarginTop=nav.offsetHeight+16+'px';   // the sticky nav wraps to several rows on a phone
+  el.scrollIntoView();
+}
+function paintWrappedButton(){
+  const b=document.getElementById('wrapped-btn'), y=wrappedDefaultYear();
+  b.style.display=y?'':'none';
+  b.textContent=`✨ ${y||''} Wrapped`;
+}
+
+// 1080×1920, the story shape
+function buildWrappedCardSVG(s,posters){
+  posters=posters||[];
+  const W=1080,H=1920,un=STATE.userName,serif='font-family="Georgia,serif"';
+  const t=(x,y,txt,size,fill,extra)=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" ${serif} ${extra||''}>${esc(txt)}</text>`;
+  const mid='text-anchor="middle"', bold='font-weight="bold"';
+  // A name can be 40 characters; past what fits the card, the line is set smaller
+  const head=(un?un+"'s ":'MY ').toUpperCase()+'YEAR IN FILM', fit=Math.min(1,36/head.length);
+  const stats=[[String(s.y.viewings),'VIEWINGS'],[s.hours?s.hours.toLocaleString():'—','HOURS'],[s.y.avgRating!=null?'★ '+s.y.avgRating.toFixed(1):'—','AVERAGE']];
+  const list=(x,y,title,items)=>items.length?t(x,y,title,20,'#e6c65c','letter-spacing="4"')+items.slice(0,4).map((v,i)=>t(x,y+52+i*46,svgTrunc(v,24),31,'#f7f0e2',i?'':bold)).join(''):'';
+  const films=s.top4.map((f,i)=>{
+    const x=96+i*228;
+    return (posters[i]?`<image href="${posters[i]}" x="${x}" y="610" width="204" height="306" preserveAspectRatio="xMidYMid slice"/>`
+      :`<rect x="${x}" y="610" width="204" height="306" rx="6" fill="#221a3a"/>${t(x+102,790,(f.name.replace(/^(the|a|an)\s+/i,'')[0]||'').toUpperCase(),90,'#4c4070',mid)}`)
+      +t(x+102,952,svgTrunc(f.name,17),21,'#f7f0e2',mid)+t(x+102,982,starsText(f.rating),21,'#e6c65c',mid);
+  }).join('');
+  return shareCardFrame(W,H,`<rect x="25" y="25" width="${W-50}" height="${H-50}" rx="27" fill="#1a1230"/>
+    ${t(W/2,150,head,+(26*fit).toFixed(1),'#cfc4e6',mid+` letter-spacing="${(8*fit).toFixed(1)}"`)}
+    ${t(W/2,330,String(s.year),190,'#e6c65c',mid+' '+bold)}
+    ${stats.map(([v,l],i)=>t(W*(.2+.3*i),450,v,62,'#f7f0e2',mid+' '+bold)+t(W*(.2+.3*i),488,l,20,'#cfc4e6',mid+' letter-spacing="4"')).join('')}
+    ${s.top4.length?t(W/2,574,'BEST FIRST WATCHES',20,'#e6c65c',mid+' letter-spacing="4"')+films:''}
+    ${list(110,1080,'DIRECTORS',s.directors.map(d=>d.name))}
+    ${list(590,1080,'ACTORS',s.actors.map(a=>a.name))}
+    ${list(110,1370,'GENRES',s.genres.map(g=>g.key))}
+    ${list(590,1370,'BUSIEST MONTH',[MONTHS_LONG[s.y.peakMonth]])}
+    ${t(W/2,1680,s.type.name,62,'#e6c65c',mid+' '+bold)}
+    ${t(W/2,1732,svgTrunc(s.type.line,76),25,'#f7f0e2',mid)}
+    ${s.running?t(W/2,1794,'Diary through '+histDate(s.through),20,'#cfc4e6',mid):''}`);
+}
+async function downloadWrappedCard(){
+  const s=_wrap&&_wrap.s;
+  if(!s) return;
+  showToast('Preparing the image…');
+  const posters=await Promise.all(s.top4.map(f=>posterDataURL(f.poster,'w342')));
+  svgToPNG(buildWrappedCardSVG(s,posters),1080,1920,`${STATE.userName||'my'}-${s.year}-wrapped`,1);
+}
+
 // ─── Modal open/close ─────────────────────────────────────────────────────────
 // Shared so both dialogs move focus in and hand it back, and Escape works. Without
 // this, opening a modal left focus on the page behind it — a screen reader was never
@@ -7395,11 +7837,12 @@ function trapModalTab(e){
   if(!items.length) return;
   const first=items[0], last=items[items.length-1];
   if(e.shiftKey&&(document.activeElement===first||!open.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
-  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+  else if(!e.shiftKey&&(document.activeElement===last||!open.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
 }
 document.addEventListener('keydown',e=>{
   if(e.key==='Tab'){ trapModalTab(e); return; }
   if(e.key!=='Escape') return;
+  if(_wrap){ closeWrapped(); return; }
   const pm=document.getElementById('person-modal');
   if(pm&&pm.classList.contains('open')){ closeModalEl('person-modal'); return; }
   const sv=document.getElementById('svc-modal');
@@ -7657,6 +8100,18 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
 </script>
 
 <!-- ══════════════════════════════════ HOW IT WORKS MODAL -->
+<!-- Wrapped: the year as a full-screen story (see openWrapped) -->
+<div id="wrapped" class="modal-bg" role="dialog" aria-modal="true" aria-label="Your year in film" onclick="if(event.target===this)closeWrapped()">
+  <div class="wr-stage" id="wr-stage" onclick="wrappedTap(event)">
+    <div class="wr-bars" id="wr-bars" aria-hidden="true" onanimationend="stepWrapped(1)"></div>
+    <div class="wr-top"><span id="wr-label" style="flex:1"></span>
+      <button class="wr-btn" id="wr-pause" onclick="toggleWrappedPause()" aria-label="Pause">❚❚</button>
+      <button class="wr-btn modal-close" style="float:none;margin:0;padding:0;color:#f0e8d8" onclick="closeWrapped()" aria-label="Close">✕</button></div>
+    <div class="wr-slide" id="wr-slide" aria-live="polite"></div>
+    <div class="wr-foot"><button class="wr-btn" id="wr-prev" onclick="stepWrapped(-1)" aria-label="Previous">‹</button><span id="wr-count"></span><button class="wr-btn" id="wr-next" onclick="stepWrapped(1)" aria-label="Next">›</button></div>
+  </div>
+</div>
+
 <div id="how-modal" class="modal-bg" onclick="if(event.target===this)closeModal()">
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="How it works">
     <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>

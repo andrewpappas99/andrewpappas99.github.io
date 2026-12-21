@@ -17,16 +17,20 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || !DB_PATH.test(url.pathname)) return;
-  e.respondWith(caches.open(CACHE).then(async cache => {
-    const cached = await cache.match(e.request);
+  e.respondWith((async () => {
+    // No cache (storage off or full) still leaves the network
+    let cache = null, cached;
+    try { cache = await caches.open(CACHE); cached = await cache.match(e.request); } catch (err) { /* network only */ }
     const refresh = fetch(e.request).then(async res => {
       if (!res || !res.ok) return res;
       // A changed database is only used on the next load, so tell the page,
       // which offers a reload rather than quietly showing yesterday's data.
       const changed = !cached || (cached.headers.get('etag') || cached.headers.get('last-modified') || '') !==
         (res.headers.get('etag') || res.headers.get('last-modified') || 'x');
-      await cache.put(e.request, res.clone());
-      if (cached && changed) {
+      // A full disk must not cost the page a download that worked
+      let stored = false;
+      try { if (cache) { await cache.put(e.request, res.clone()); stored = true; } } catch (err) { /* not kept */ }
+      if (stored && cached && changed) {
         const clients = await self.clients.matchAll({ type: 'window' });
         clients.forEach(c => c.postMessage({ type: 'db-updated' }));
       }
@@ -35,5 +39,5 @@ self.addEventListener('fetch', e => {
     if (cached) { e.waitUntil(refresh); return cached; }
     const fresh = await refresh;
     return fresh || new Response('', { status: 503 });
-  }));
+  })());
 });
