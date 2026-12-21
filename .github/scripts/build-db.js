@@ -31,7 +31,7 @@
  *      cut at --count. The vote list is kept in the cache, so a failed fetch
  *      reuses last week's rather than dropping the classics.
  *   2. Reads build-cache.json, the per-film record cache from earlier runs, and
- *      seeds it from the film-db.js on disk (once the DB carries TMDB ids).
+ *      seeds it from the database already on disk (film-db-core.js + film-db-tail.js).
  *   3. Fetches only the films the cache lacks or holds stale: never fetched,
  *      older than --max-age-days, released in the last two years and older than
  *      a week, or listed by TMDB's /movie/changes since the last build.
@@ -48,11 +48,14 @@
  *      produces a smaller database than the one on disk.
  *
  * Output format per film:
- *   "Title||Year": "Directors|Writers|Actors|Genres|VoteAvg|RuntimeMins|TmdbId|Poster|Votes"
+ *   "Title||Year": "Directors|Writers|Actors|Genres|VoteAvg|RuntimeMins|TmdbId|Poster|Votes|Countries|Language"
  *   Poster is TMDB's poster path (the app prefixes image.tmdb.org). Cached
  *   records that predate the column are fetched again once.
  *   Votes is TMDB's all-time vote count — the app's niche score reads it. It is
  *   added when the database is written, so cached records keep eight fields.
+ *   Countries are where the film is from (US,GB) and Language is the one it was
+ *   made in (en), both as TMDB's codes: Wrapped's map reads them. They are added
+ *   the same way. Cached records from before them are fetched again once.
  *   VoteAvg is blank for films with fewer than MIN_VOTES TMDB votes, whose
  *   averages are noise. Cached records from before that rule are fetched again once.
  *   Two different films sharing a Title||Year are both kept: the more popular one
@@ -284,16 +287,22 @@ function mapMovie(data) {
   // Pipes and commas are the record separators, so they cannot appear in a field.
   const clean = s => String(s || '').replace(/[|,]/g, ' ').trim();
   const poster = POSTER_RE.test(String(data.poster_path || '')) ? data.poster_path : '';
+  // Where TMDB says it's from; for the few with no answer, who produced it
+  const codes = l => [...new Set((Array.isArray(l) ? l : []).filter(c => /^[A-Z]{2}$/.test(c)))].slice(0, MAX_COUNTRIES);
+  const origin = codes(data.origin_country), made = codes((data.production_countries || []).map(c => c && c.iso_3166_1));
   return { rec: {
     title: data.title,
     year,
     poster,
     votes,
     dirs: true,
+    from: (origin.length ? origin : made).join(','),
+    lang: /^[a-z]{2}$/.test(data.original_language || '') ? data.original_language : '',
     value: `${directors.map(clean).join(',')}|${writers.map(clean).join(',')}|${actors.map(clean).join(',')}|${genres.map(clean).join(',')}|${voteAvg}|${runtime}|${data.id}|${poster}`
   } };
 }
 const POSTER_RE = /^\/[A-Za-z0-9_-]{6,80}\.(jpg|png|webp)$/;
+const MAX_COUNTRIES = 4;
 
 // With a bearer token there is no key, and nothing to put in the URL
 const keyParam = key => key ? `&api_key=${encodeURIComponent(key)}` : '';
@@ -302,7 +311,7 @@ function movieUrl(id, key) {
 }
 
 // ─── The cache ───────────────────────────────────────────────────────────────
-// { meta:{lastBuilt}, films:{ [id]: {at, title, year, poster, votes, value} | {at, miss} } }
+// { meta:{lastBuilt}, films:{ [id]: {at, title, year, poster, votes, from, lang, value} | {at, miss} } }
 function loadCache(p) {
   try {
     const c = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -352,6 +361,7 @@ function seedCacheFromDB(cache, db, built) {
     const entry = { at, title, year, value: parts.slice(0, 8).join('|') };
     if (parts.length >= 8) entry.poster = parts[7];   // older rows have no poster column and are refetched once
     if (parts.length >= 9 && /^\d+$/.test(parts[8])) entry.votes = parseInt(parts[8], 10);
+    if (parts.length >= 11) { entry.from = parts[9]; entry.lang = parts[10]; }
     cache.films[id] = entry;
     seeded++;
   }
@@ -366,6 +376,7 @@ function isStale(entry, now, opts) {
   if (entry.poster === undefined) return true;   // record predates the poster column
   if (entry.votes === undefined) return true;    // predates the vote-count floor; refetched once
   if (entry.dirs === undefined) return true;     // predates co-directors (first director only); refetched once
+  if (entry.from === undefined) return true;     // predates countries and languages; refetched once
   if (ageDays > opts.maxAgeDays) return true;
   const thisYear = new Date(now).getUTCFullYear();
   if (entry.year >= thisYear - FRESH_YEARS && ageDays > FRESH_MAX_AGE_DAYS) return true;
@@ -443,7 +454,7 @@ async function fetchFilms(ids, key, cache, opts, stats, onProgress) {
 }
 
 // ─── Step 5: assemble ────────────────────────────────────────────────────────
-// Popularity order in, film-db.js order out. A film with no usable record (a miss,
+// Popularity order in, database order out. A film with no usable record (a miss,
 // or never fetched) is skipped; two films with one Title||Year both survive.
 function assemble(ids, cache, stats) {
   const db = {};
@@ -461,10 +472,11 @@ function assemble(ids, cache, stats) {
     }
     // The vote count goes on the end here rather than in the cached value, so a
     // cache from before the column needs no refetch (every record carries votes).
-    // Padded to eight fields first, so the count is always the ninth.
+    // Padded to eight fields first, so the count is always the ninth. Countries and
+    // language follow it, left off a record that hasn't been fetched for them yet.
     const fields = e.value.split('|');
     while (fields.length < 8) fields.push('');
-    db[key] = `${fields.join('|')}|${Number.isFinite(e.votes) ? e.votes : ''}`;
+    db[key] = `${fields.join('|')}|${Number.isFinite(e.votes) ? e.votes : ''}${e.from === undefined ? '' : `|${e.from}|${e.lang || ''}`}`;
   }
   return { db, missing, collisions };
 }
@@ -477,7 +489,7 @@ function renderFilmDB(db, built, coreCount = CORE_FILMS) {
   const all = Object.entries(db);
   const count = all.length, core = all.slice(0, coreCount), tail = all.slice(coreCount);
   const body = rows => rows.map(([k, v]) => `  ${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n');
-  const format = `// Format: "Title||Year": "Directors|Writers|Actors|Genres|VoteAvg|RuntimeMins|TmdbId|Poster|Votes"\n// A second film sharing a Title||Year is stored under "Title||Year#2".\n`;
+  const format = `// Format: "Title||Year": "Directors|Writers|Actors|Genres|VoteAvg|RuntimeMins|TmdbId|Poster|Votes|Countries|Language"\n// A second film sharing a Title||Year is stored under "Title||Year#2".\n`;
   return {
     core: `// Generated by build-db.js — the ${core.length} most popular of ${count} films; the rest are in film-db-tail.js\n// Built: ${built}\n${format}` +
       `window.FILM_DB_META = {built:${JSON.stringify(built)}, count:${count}, core:${core.length}, tail:${tail.length}, ids:true, posters:true, dirs:true, votes:true};\nwindow.FILM_DB = {\n${body(core)}\n};\n`,
@@ -631,7 +643,9 @@ async function main() {
     const keptOld = [...failures.keys()].filter(id => cache.films[id] && cache.films[id].value).length;
     console.log(`  ${failures.size} films could not be fetched this run${keptOld ? ` (${keptOld} kept their previous record)` : ''} — see build-failures.json`);
   }
-  if (OUT_DIR === path.join(ROOT, 'Pages')) console.log(`\nDeploy Pages/film-db-core.js and Pages/film-db-tail.js alongside index.html and sw.js.`);
+  // The site's weekly Action builds and commits its own copies; a local build is
+  // for previewing or testing a change to this script, never for deploying.
+  if (OUT_DIR === path.join(ROOT, 'Pages')) console.log(`\nWritten for local preview only. Don't copy these to the site: its weekly Action owns them there.`);
 }
 
 module.exports = { MIN_VOTES, downloadMovieIds, fetchClassics, mergeRankings, parseExport, mapMovie, isStale, assemble, seedCacheFromDB, parseExistingDB, renderFilmDB, writeFilmDB, fetchJSON, fetchFilms, changeWindows, makeLimiter, makeStats, deps, exportUrlFor };
