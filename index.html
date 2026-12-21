@@ -12,7 +12,7 @@
 <link rel="preload" href="film-db-core.js" as="script"/>
 <link rel="icon" href="icon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="icon.svg"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=IBM+Plex+Mono:wght@400;500&family=League+Gothic&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#08080f;color:#e0d8c8;font-family:Georgia,'Times New Roman',serif;min-height:100vh}
@@ -116,49 +116,240 @@ body.no-posters .poster{display:none}
 .person-link:hover .person-name{color:#f0e8d8}
 .hist-card{display:block;width:100%;text-align:left;background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:12px}
 .hist-card:hover .hist-card-in{border-color:#3a3a52;background:#111124}
-/* Wrapped: the year as a story. A phone-shaped stage on a wide screen, edge to
-   edge on a phone; type is sized off the stage (cqw/cqh), not the window. */
+/* Wrapped: the year as a film. A phone-shaped stage on a wide screen, edge to
+   edge on a phone. .wr-in is the size container, so everything in a scene is
+   measured off the stage (cqw/cqh), and it never gets shorter than a scene needs:
+   a phone on its side scrolls instead of squashing. */
+@property --wr-n{syntax:'<integer>';inherits:false;initial-value:0}
+@property --wr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 #wrapped{padding:0;background:#030308f2}
-.wr-stage{position:relative;width:min(100vw,max(56.25vh,340px));height:min(100vh,860px);width:min(100vw,max(min(56.25dvh,484px),340px));height:min(100dvh,860px);container-type:size;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;background:var(--wr-bg,#12101c);transition:background .5s;cursor:pointer;user-select:none;-webkit-user-select:none}
-.wr-bars{display:flex;gap:4px;padding:14px 16px 0}
-.wr-bar{flex:1;height:3px;border-radius:3px;background:#ffffff2e;overflow:hidden}
-.wr-bar i{display:block;height:100%;width:0;background:#f0e8d8}
+.wr-stage{position:relative;width:min(100vw,max(56.25vh,340px));height:min(100vh,860px);width:min(100vw,max(min(56.25dvh,484px),340px));height:min(100dvh,860px);border-radius:18px;overflow:hidden;background:var(--wr-bg);color:var(--wr-ink);cursor:pointer;user-select:none;-webkit-user-select:none}
+/* Grain over the whole picture */
+.wr-stage::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.16;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wr-chrome{position:absolute;left:0;right:0;z-index:4;color:var(--wr-top);pointer-events:none}
+.wr-chrome button{pointer-events:auto}
+.wr-bars{display:flex;gap:4px;padding:12px 14px 0}
+.wr-bar{flex:1;height:3px;border-radius:3px;background:color-mix(in srgb,currentColor 28%,transparent);overflow:hidden}
+.wr-bar i{display:block;height:100%;width:0;background:currentColor}
 .wr-bar.done i,.wr-bar.hold i{width:100%}
-.wr-bar.on i{animation:wrFill 8s linear forwards}
+.wr-bar.on i{animation:wrFill var(--wr-ms,8s) linear forwards}
 .paused .wr-bar.on i{animation-play-state:paused}
 @keyframes wrFill{to{width:100%}}
-.wr-top{display:flex;align-items:center;gap:4px;padding:8px 10px 0 16px;color:#f0e8d8b0;font-size:12px}
-.wr-btn{background:none;border:none;color:#f0e8d8;cursor:pointer;width:40px;height:40px;font-size:16px;line-height:1;border-radius:50%}
-.wr-btn:hover{background:#ffffff1a}.wr-btn:disabled{opacity:.25;cursor:default}
-.wr-btn:focus-visible,.wr-pill:focus-visible{outline:2px solid #f0e8d8;outline-offset:2px}
-.wr-slide{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:8px 26px}
-.wr-in{margin:auto 0;width:100%;font-variant-numeric:lining-nums}
-.wr-in>*{animation:fadeUp .6s both}
-.wr-in>:nth-child(2){animation-delay:.15s}.wr-in>:nth-child(3){animation-delay:.35s}.wr-in>:nth-child(4){animation-delay:.55s}.wr-in>:nth-child(n+5){animation-delay:.75s}
-.wr-k{color:var(--wr-ac);font-size:14px;margin-bottom:10px;line-height:1.5}
-.wr-h{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:#f7f0e2;font-size:clamp(28px,9.5cqw,46px);line-height:1.08;overflow-wrap:anywhere}
-.wr-big{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:var(--wr-ac);font-size:clamp(72px,min(34cqw,24cqh),170px);line-height:.95;letter-spacing:-.03em}
-.wr-p{color:#e8dfceD9;font-size:16px;line-height:1.55;margin-top:14px}
-.wr-p b{color:#fff}
-.wr-row{display:flex;align-items:center;gap:12px;padding:7px 0;color:#f7f0e2;font-size:16px}
-.wr-row small{display:block;color:#e8dfcea8;font-size:12px;margin-top:2px}
-.wr-row>span:nth-child(2){flex:1;min-width:0}
-.wr-n{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:var(--wr-ac);width:22px;font-size:20px}
-.wr-chart{display:flex;align-items:flex-end;gap:5px;height:clamp(90px,24cqh,190px);margin-top:22px}
-.wr-chart>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px;color:#e8dfceb8}
-.wr-chart i{display:block;border-radius:4px 4px 0 0;background:#ffffff38;margin-bottom:6px;flex-shrink:0}
-.wr-chart .pk{color:#fff}.wr-chart .pk i{background:var(--wr-ac)}
-.wr-posters{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px}
-.wr-posters>div{color:#f7f0e2;font-size:13px;line-height:1.3;min-width:0}
-.wr-posters .poster{display:flex!important;width:auto!important;height:clamp(110px,24cqh,205px)!important;aspect-ratio:2/3;margin-bottom:7px}
-.wr-posters small{display:block;color:var(--wr-ac);font-size:12px;margin-top:2px}
-.wr-foot{display:flex;justify-content:space-between;align-items:center;padding:0 10px 10px;color:#f0e8d88c;font-size:12px}
-.wr-pill{border:1px solid #f0e8d866;background:none;color:#f0e8d8;border-radius:100px;padding:10px 18px;font-size:14px;cursor:pointer}
-.wr-pill:hover{background:#ffffff1a}
-.wr-pill.go{background:#f0e8d8;color:#14101c;border-color:#f0e8d8;font-weight:bold}
-.wr-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.wr-top{display:flex;align-items:center;gap:2px;padding:2px 6px 0 15px;font-size:12px}
+.wr-btn{background:none;border:none;color:inherit;cursor:pointer;width:44px;height:44px;font-size:15px;line-height:1;border-radius:50%}
+#wrapped .modal-close{float:none;margin:0;padding:0;color:inherit}
+.wr-btn:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.wr-btn:disabled{opacity:.25;cursor:default}
+#wrapped button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.wr-foot{bottom:0;color:var(--wr-foot);display:flex;justify-content:space-between;padding:0 6px 4px;font-size:12px}
+.wr-foot .wr-btn{font-size:24px}
+.wr-slide{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.wr-slide::-webkit-scrollbar{display:none}
+.wr-in{position:relative;width:100%;height:max(100%,600px);container-type:size;overflow:hidden;font-family:Georgia,serif}
+/* Voices: condensed capitals shout, the italic narrates */
+.wr-t{font-family:'League Gothic','Arial Narrow',Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;overflow-wrap:anywhere}
+.wr-v{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:clamp(17px,5cqw,24px);line-height:1.3}
+.wr-ac{color:var(--wr-ac)}
+.wr-pad{position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 24px 50px}
+.wr-pad>*{animation:wrUp .55s cubic-bezier(.2,.8,.2,1) both}
+.wr-pad>:nth-child(2){animation-delay:.12s}.wr-pad>:nth-child(3){animation-delay:.24s}.wr-pad>:nth-child(4){animation-delay:.4s}.wr-pad>:nth-child(n+5){animation-delay:.6s}
+@keyframes wrUp{from{opacity:0;transform:translateY(3cqh)}}
+.wr-in p,.wr-in .wr-v{text-wrap:pretty}
+.wr-in p{font-size:clamp(14px,3.7cqw,17px);line-height:1.5;margin-top:1.8cqh}
+.wr-pills{display:flex;flex-wrap:wrap;gap:9px;margin-top:3.4cqh}
+.wr-pill{border:1.5px solid currentColor;background:none;color:inherit;border-radius:100px;padding:10px 17px;font:15px Georgia,serif;cursor:pointer}
+.wr-pill:hover{background:color-mix(in srgb,var(--wr-ink) 14%,transparent)}
+.wr-pill.go{background:var(--wr-ink);color:var(--wr-bg);border-color:var(--wr-ink);font-weight:bold}
+.wr-pill.go:hover{opacity:.88}
+.wr-years{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:1.6cqh 0 0 -2px;font-size:15px}
+.wr-years span{margin-right:6px}
+.wr-years button{background:none;border:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;padding:10px 8px;cursor:pointer}
+/* Counts run in CSS so that Pause stops them with everything else */
+.wr-count{counter-reset:n var(--wr-n);--wr-n:var(--to);animation:wrCount 2.8s cubic-bezier(.3,.2,.3,1) .2s backwards}
+.wr-count::before{content:counter(n)}
+@keyframes wrCount{from{--wr-n:var(--from)}}
+/* A poster on its initial */
+.wr-po{position:relative;display:inline-flex;align-items:center;justify-content:center;aspect-ratio:2/3;background:#2a2130;color:#6b5a78;overflow:hidden;flex-shrink:0}
+.wr-po b{font:italic 700 26px 'Playfair Display',Georgia,serif}
+.wr-po img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Countdown leader */
+.wr-leader{position:absolute;inset:0;background:linear-gradient(#1a161255,#1a161255) 50% 0/1px 100% no-repeat,linear-gradient(#1a161255,#1a161255) 0 50%/100% 1px no-repeat;display:grid;place-items:center}
+.wr-leader i{position:absolute;inset:0;background:conic-gradient(#1a161238 var(--wr-a),transparent 0);animation:wrSweep 1s linear 3}
+@keyframes wrSweep{to{--wr-a:360deg}}
+.wr-leader u{position:absolute;width:74cqw;aspect-ratio:1;border-radius:50%;border:4px solid #1a1612;outline:4px solid #1a1612;outline-offset:3cqw}
+.wr-leader b{position:absolute;font:400 62cqw/1 'League Gothic','Arial Narrow',Impact,sans-serif;opacity:0;animation:wrTick 1s steps(1) both}
+.wr-leader b:nth-of-type(2){animation-delay:1s}.wr-leader b:nth-of-type(3){animation-delay:2s}
+@keyframes wrTick{0%{opacity:1}99%{opacity:1}100%{opacity:0}}
+/* Every poster */
+.wr-wall{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--c),1fr);align-content:start;gap:2px}
+.wr-wall .wr-po{width:100%;animation:wrPop .35s both}
+.wr-wall .wr-po b{font-size:14px}
+/* Shade under the controls, which sit on whatever posters came first */
+.wr-wall::after{content:'';position:absolute;inset:0 0 auto;height:110px;background:linear-gradient(#0b0b0df2 35%,#0b0b0d00)}
+@keyframes wrPop{from{opacity:0;transform:scale(1.5)}}
+.wr-over{justify-content:flex-end;background:linear-gradient(transparent 22%,#0c0a0acc 52%,#0c0a0a 82%)}
+.wr-over::before{content:'';position:absolute;inset:0 0 auto;height:90px;background:linear-gradient(#0c0a0ab0,transparent)}
+/* Days */
+.wr-cal{margin-top:3.4cqh;display:grid;gap:4px}
+.wr-mo{display:grid;grid-template-columns:14px repeat(31,1fr);gap:2px;height:2.5cqh}
+.wr-mo small{font-size:10px;line-height:2.5cqh;opacity:.75}
+.wr-cal i,.wr-key i{background:color-mix(in srgb,var(--wr-ink) 13%,transparent);border-radius:1.5px}
+.wr-cal i.on,.wr-key i.on{background:var(--wr-ac)}.wr-cal i.two,.wr-key i.two{background:#fff6e5}
+.wr-cal i.run,.wr-key i.run{background:#ff6a4d}.wr-run{color:#ff8a70}
+.wr-cal i.on{animation:wrLit .5s both}
+@keyframes wrLit{from{background:#ffffff14;transform:scaleY(.4)}50%{transform:scaleY(1.7)}}
+.wr-key{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:1.6cqh}
+.wr-key i{width:9px;height:14px}.wr-key i:not(:first-child){margin-left:9px}
+/* Genre bands and acts: full-bleed blocks */
+.wr-bands,.wr-acts,.wr-vs{position:absolute;inset:0;display:flex;flex-direction:column}
+.wr-bands>div{display:flex;flex-direction:column;justify-content:center;padding:0 22px;min-height:0;animation:wrSlide .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wrSlide{from{transform:translateX(-100%)}}
+.wr-band{display:flex;align-items:baseline;justify-content:space-between;gap:12px;white-space:nowrap}
+.wr-bands>small{padding:2px 52px 18px;font-size:12px;text-align:center;line-height:1.4}
+.wr-acts>div{flex:1 1 0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 22px;min-height:0;animation:wrUp .6s both}
+.wr-acts>div:last-child{padding-bottom:26px}
+.wr-acts small{font-size:12.5px;line-height:1.45;display:block}
+.wr-acts>div>div{min-width:0}
+.wr-acts .wr-best{display:flex;gap:5px;white-space:nowrap}
+.wr-best span{overflow:hidden;text-overflow:ellipsis}
+.wr-acts .wr-po{flex:none}
+.wr-acts .wr-t{margin:.6cqh 0 .5cqh}
+.wr-acts .wr-po{box-shadow:0 6px 18px #0005}
+/* Quiz */
+.wr-opts{display:grid;gap:10px;margin-top:3.4cqh}
+.wr-opts button{font:400 clamp(24px,8.4cqw,38px)/1 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;text-align:left;background:var(--wr-ink);color:var(--wr-bg);border:none;padding:15px 18px;cursor:pointer;transition:transform .15s}
+.wr-opts button:focus-visible{outline-color:var(--wr-ink)!important}
+.wr-opts button:not(:disabled):hover{transform:translateX(8px)}
+.wr-opts.two{grid-template-columns:1fr 1fr}.wr-opts.two button{text-align:center;font-family:Georgia,serif;font-size:clamp(18px,5.6cqw,26px)}
+.wr-s-quiz .wr-opts{gap:8px;margin-top:1.8cqh}.wr-s-quiz .wr-opts:not(.two) button{font-size:clamp(20px,6.4cqw,30px);padding:12px 16px}
+.wr-opts button:disabled{cursor:default}
+.wr-opts .dim{opacity:.45}.wr-opts .yes{background:var(--wr-ac);color:#1b1206}.wr-opts .no{opacity:.6;text-decoration:line-through}
+/* A line from a review, and the film it was about */
+.wr-line{font:italic clamp(17px,5cqw,23px)/1.4 'Playfair Display',Georgia,serif;margin:2.4cqh 0 0;padding-left:16px;border-left:3px solid var(--wr-ac);text-wrap:pretty;overflow-wrap:anywhere}
+.wr-line cite{display:block;font:14px/1.5 Georgia,serif;margin-top:.8cqh}
+.wr-asked{display:flex;gap:16px;align-items:center;margin-top:2cqh}
+.wr-asked .wr-po{height:19cqh;box-shadow:0 8px 22px #0005}.wr-asked .wr-t{font-size:clamp(24px,8.6cqw,40px)}
+.wr-in p.wr-ask{font-size:clamp(17px,4.8cqw,21px)}
+/* Guess the middle year */
+.wr-guess{margin-top:3cqh;cursor:default}
+.wr-guess output{display:block;font-size:46cqw;line-height:.9;text-align:center;font-variant-numeric:tabular-nums}
+.wr-guess input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;cursor:grab;display:block}
+.wr-guess input::-webkit-slider-runnable-track{height:4px;background:currentColor;border-radius:4px}
+.wr-guess input::-moz-range-track{height:4px;background:currentColor;border-radius:4px}
+.wr-guess input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-15px;border-radius:50%;background:var(--wr-ink);border:4px solid #fff6e5}
+.wr-guess input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--wr-ink);border:4px solid #fff6e5}
+.wr-guess input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.wr-guess input{color:var(--wr-ink)}
+.wr-aged{margin-top:2.6cqh;padding-top:2.4cqh;border-top:2px solid currentColor}
+/* Records */
+.wr-recs{margin-top:1.8cqh}
+.wr-recs>div{display:flex;gap:14px;align-items:center;padding:.8cqh 0;animation:wrUp .6s both}
+.wr-recs .wr-po{height:11.4cqh}.wr-recs span:not(.wr-po){min-width:0}
+.wr-recs small,.wr-recs em{display:block;font:italic 14px/1.35 'Playfair Display',Georgia,serif;color:var(--wr-ac)}
+.wr-recs em{font:14px/1.4 Georgia,serif;color:inherit}
+.wr-recs b{display:block;font-size:clamp(20px,6.6cqw,31px);line-height:.98}
+/* Trading cards, dealt face up; a tap turns one over */
+.wr-deck{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:calc(68cqh / var(--rows));gap:10px;margin-top:1.6cqh;perspective:900px}
+.wr-card{position:relative;padding:0;border:none;background:none;color:inherit;cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.1,.2,1);animation:wrDeal .6s cubic-bezier(.2,.8,.2,1) backwards;min-width:0;text-align:left}
+.wr-card.over{transform:rotateY(180deg)}
+@keyframes wrDeal{from{opacity:0;transform:translate(20cqw,40cqh) rotateY(180deg) rotate(20deg)}}
+.wr-face{position:absolute;inset:0;border:4px solid var(--foil);border-radius:9px;overflow:hidden;background:#1b1206;color:#f4e9cd;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.wr-face .wr-po{flex:1;aspect-ratio:auto;width:100%;min-height:0}.wr-face .wr-po img{object-position:50% 20%}
+.wr-plate{border-top:3px solid var(--foil);padding:5px 9px 7px}
+.wr-face small{font:12px/1.35 Georgia,serif;display:block}.wr-plate small{color:var(--foil)}
+.wr-plate b{display:block;font-size:clamp(18px,5.6cqw,27px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-back{transform:rotateY(180deg);padding:10px 11px;justify-content:space-between}
+.wr-back>b{font-size:clamp(18px,5.8cqw,28px);line-height:.95;color:var(--foil)}
+.wr-back>span{display:flex;justify-content:space-between;gap:8px}.wr-back em{font-style:normal;font-size:clamp(26px,8.6cqw,42px);line-height:1}
+/* Years gone by */
+.wr-past{margin-top:2cqh}
+.wr-past>div{display:flex;align-items:center;gap:13px;padding:.9cqh 0;border-top:1px solid #ffe9c733;animation:wrUp .6s both}
+.wr-past .wr-po{height:10.6cqh}.wr-past b{font-size:clamp(30px,10.4cqw,50px);color:var(--wr-ac);line-height:.9}
+.wr-past span:not(.wr-po){min-width:0;flex:1}.wr-past em{display:block;font-style:normal;font-size:clamp(19px,6cqw,29px);line-height:1}
+.wr-past small{display:block;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis}
+.wr-past .now .wr-po{height:14.5cqh}.wr-past .now b{font-size:clamp(40px,14cqw,68px)}
+/* The mountain */
+.wr-mtn{margin:2cqh -24px 1.4cqh;overflow:hidden;animation:none!important}
+#wr-cam{transform-origin:0 0}
+#wr-cam svg{display:block;width:100%}
+.wr-row{display:flex;align-items:baseline;gap:11px;padding:.75cqh 0;font-size:16px}
+.wr-row b,.wr-row em{font:normal 400 23px/1 'League Gothic','Arial Narrow',Impact,sans-serif;color:var(--wr-ac);width:14px}
+.wr-row em{width:auto}.wr-row span{flex:1;min-width:0}
+.wr-row small{display:block;font-size:12px;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Strip of film */
+.wr-strip{margin:3cqh -24px 2.4cqh;padding:19px 0;background:#0c0808;overflow:hidden;position:relative}
+.wr-strip::before,.wr-strip::after{content:'';position:absolute;left:0;right:0;height:9px;background:repeating-linear-gradient(90deg,#fff3dc 0 11px,transparent 11px 23px)}
+.wr-strip::before{top:5px}.wr-strip::after{bottom:5px}
+.wr-strip>div{display:flex;gap:7px;padding:0 24px;width:max-content}
+.wr-strip .wr-po{height:24cqh}
+.wr-strip .go{animation:wrReel 8.5s linear both}
+@keyframes wrReel{from{transform:translateX(12cqw)}to{transform:translateX(calc(-100% + 100cqw))}}
+/* Time */
+.wr-old{display:flex;gap:16px;align-items:center;margin-top:2.6cqh}
+.wr-old .wr-po{height:17cqh}.wr-old p{margin-top:.8cqh}
+.wr-dec,.wr-hist{display:flex;align-items:flex-end;gap:3px;height:15cqh;margin-top:3cqh;border-bottom:2px solid var(--wr-ink)}
+.wr-dec>div,.wr-hist>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center}
+.wr-dec i,.wr-hist i{display:block;background:var(--wr-ink);flex-shrink:1;transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.8,.2,1) both .3s}
+@keyframes wrGrow{from{transform:scaleY(0)}}
+.wr-dec em,.wr-hist em{font:400 15px/1.3 'League Gothic','Arial Narrow',Impact,sans-serif}
+.wr-decx{display:flex;justify-content:space-between;font-size:12px;margin-top:5px}
+.wr-hist{height:22cqh;gap:5px;border:none;margin-bottom:22px}
+.wr-hist>div{position:relative}.wr-hist small{position:absolute;top:100%;left:0;right:0;font-size:12px;padding-top:5px}
+.wr-hist i{background:color-mix(in srgb,var(--wr-ink) 45%,transparent)}.wr-hist .pk i{background:var(--wr-ac)}
+/* You against everyone */
+.wr-vs>div{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 22px;animation:wrSlide .7s cubic-bezier(.2,.8,.2,1) both}
+.wr-vs>div:first-child{padding-top:44px}.wr-vs>div:last-child{padding-bottom:34px}
+.wr-take{display:flex;gap:18px;align-items:center;margin-top:1.6cqh}.wr-take>div{min-width:0}
+.wr-take .wr-po{height:27cqh;box-shadow:0 8px 24px #0005}
+.wr-duo{display:flex;gap:22px;margin-top:1.6cqh}.wr-duo small{display:block;font-size:12.5px}.wr-duo b{font-size:17cqw;line-height:.9}
+/* Ticket */
+.wr-ticket{background:#f4e9cd;color:#1b1206;padding:18px 24px 22px;margin:2.4cqh -4px 0;-webkit-mask:radial-gradient(circle 11px at 0 50px,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50px,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 50px,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50px,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.wr-stub{display:flex;justify-content:space-between;font:400 19px/1 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding-bottom:22px;margin-bottom:16px;border-bottom:2px dashed #1b120655}
+.wr-scale{display:grid;grid-template-columns:1fr auto;font-size:13px;margin-top:1.9cqh}
+.wr-scale>div{grid-column:1/-1;height:4px;background:#1b120628;margin:8px 7px 4px;position:relative}
+.wr-scale i{position:absolute;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#c22f17;animation:wrScale .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wrScale{from{left:50%}}
+/* Knockout */
+.wr-duel{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:14px;margin-top:3cqh}
+.wr-duel button{background:none;border:none;color:inherit;font:400 clamp(18px,6cqw,28px)/1 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;text-align:left;padding:0;cursor:pointer;min-width:0}
+.wr-duel .wr-po{width:100%;margin-bottom:10px;transition:transform .18s,box-shadow .18s}
+.wr-duel button:hover .wr-po{transform:scale(1.03) rotate(-1deg);box-shadow:0 0 0 4px var(--wr-ac)}
+.wr-duel button>span:not(.wr-po){display:block}
+.wr-duel small{color:var(--wr-ac);font:14px Georgia,serif;display:block;margin-top:5px}
+/* Two people */
+.wr-halves,.wr-swap{position:absolute;inset:0;display:flex;flex-direction:column}
+.wr-halves>div,.wr-swap>div{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:44px 24px 30px;animation:wrSlide .7s cubic-bezier(.2,.8,.2,1) both}
+.wr-halves>div:last-child{animation-name:wrSlideR;padding:30px 24px 44px;text-align:right}
+@keyframes wrSlideR{from{transform:translateX(100%)}}
+.wr-halves .wr-t{line-height:.9;margin:1cqh 0}
+.wr-amp{position:absolute;left:50%;top:50%;width:26cqw;height:26cqw;margin:-13cqw 0 0 -13cqw;border-radius:50%;background:#f3b61f;color:#1b1206;display:grid;place-items:center;font:italic 700 15cqw/1 'Playfair Display',Georgia,serif;z-index:1;animation:wrPop .5s .6s both}
+.wr-shelf{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:8px;margin-top:2cqh}
+.wr-shelf>span{animation:wrPop .4s both;display:flex}.wr-shelf .wr-po{height:var(--h)}
+.wr-row>i{width:62px;text-align:right;font-style:normal;white-space:nowrap}.wr-row>i em{font-size:27px}
+.wr-swap>div:first-child:not(:last-child){padding-bottom:16px}.wr-swap>div:last-child:not(:first-child){padding-top:16px}
+.wr-three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1.4cqh}
+.wr-three>span{min-width:0}.wr-three .wr-po{display:flex;height:21cqh;max-width:100%}
+.wr-three small{display:block;font:15px/1.15 'League Gothic','Arial Narrow',Impact,sans-serif;font-size:clamp(15px,4.4cqw,20px);text-transform:uppercase;margin-top:6px}
+/* Credits */
+.wr-roll{position:absolute;inset:0;overflow:hidden;text-align:center}
+.wr-roll>div{animation:wrRoll var(--wr-ms) linear both;font:400 clamp(24px,7.4cqw,34px)/1.12 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;padding:0 26px}
+@keyframes wrRoll{from{transform:translateY(62cqh)}to{transform:translateY(calc(-100% + 56cqh))}}
+.wr-roll h5{font:italic 400 17px/1.3 'Playfair Display',Georgia,serif;text-transform:none;color:var(--wr-ac);margin:5cqh 0 1cqh}
+.wr-roll p{display:grid;grid-template-columns:30% 1fr;gap:14px;text-align:left;margin:0 0 5px;font-size:20px;line-height:1.1}
+.wr-roll p small{text-align:right;font:italic 14px/1.5 'Playfair Display',Georgia,serif;text-transform:none;opacity:.7}
+.wr-roll::after{content:'';position:absolute;inset:0 0 auto;height:100px;background:linear-gradient(#000 50%,transparent)}
+/* Cards */
+.wr-tabs{display:flex;gap:4px;margin-bottom:1.8cqh}
+.wr-tabs button{background:none;border:none;border-bottom:2px solid transparent;color:inherit;opacity:.7;font:15px Georgia,serif;padding:9px 11px;cursor:pointer}
+.wr-tabs button[aria-pressed=true]{opacity:1;border-color:var(--wr-ac)}
+#wr-card{height:64cqh;width:auto;aspect-ratio:9/16;background:#0c0a0a;box-shadow:0 14px 44px #0009;cursor:default}
+/* A short phone: the busiest scenes give up some air */
+@container (max-height:740px){.wr-asked .wr-po{height:12cqh}.wr-asked{margin-top:1.2cqh}.wr-line{font-size:16px;margin-top:1.2cqh}.wr-in p.wr-ask{margin-top:1.2cqh;font-size:16px}
+  .wr-s-quiz .wr-opts:not(.two) button{padding:9px 14px;font-size:21px}.wr-s-quiz .wr-pills{margin-top:1.4cqh!important}.wr-s-quiz .wr-opts{gap:6px;margin-top:1.2cqh}
+  .wr-back{padding:6px 10px}.wr-back>b{font-size:18px}.wr-back em{font-size:24px}}
+@container (max-height:640px){#wr-card{height:54cqh}.wr-back>b{font-size:16px}.wr-back em{font-size:20px}.wr-back small{font-size:11px}}
 @media(max-width:520px){.wr-stage{width:100vw;height:100vh;height:100dvh;border-radius:0}}
-@media(prefers-reduced-motion:reduce){.wr-bar.on i{animation:none;width:100%}.wr-in>*{animation:none}.wr-stage{transition:none}}
+@media(prefers-reduced-motion:reduce){.wr-card{transition:none}.wr-stage *,.wr-stage *::before{animation:none!important}.wr-bar.on i{width:100%}.wr-roll{overflow-y:auto}.wr-roll>div{padding-top:120px;padding-bottom:80px}}
 /* Mobile */
 @media(max-width:640px){
   .nav-inner{height:auto;padding:8px 12px;gap:6px}
@@ -193,6 +384,7 @@ body.no-posters .poster{display:none}
     </p>
   </div>
   <div style="max-width:660px;margin:0 auto;padding:32px 20px">
+    <div id="friend-card"></div>
     <div id="resume-card"></div>
     <div style="text-align:center;margin-bottom:28px">
       <a href="https://letterboxd.com/settings/data/" target="_blank" class="btn-gold" style="display:inline-block;text-decoration:none;font-size:15px;padding:14px 28px">Export from Letterboxd →</a>
@@ -283,6 +475,7 @@ body.no-posters .poster{display:none}
       <div style="flex:1"></div>
       <div class="nav-actions" style="display:flex;gap:6px;flex-shrink:0;align-items:center">
         <button id="wrapped-btn" class="btn-ghost btn-sm" onclick="openWrapped()" style="display:none;color:#e6c65c;border-color:#c8a84066">✨ Wrapped</button>
+        <button id="duo-btn" class="btn-ghost btn-sm" onclick="compareWithFriend()" style="display:none;color:#e6c65c;border-color:#c8a84066"></button>
         <button class="btn-gold btn-sm" onclick="shareResults()">🔗 Share</button>
         <button class="btn-ghost btn-sm" onclick="downloadPNG()">↓ PNG</button>
         <button class="btn-ghost btn-sm" onclick="exportCache()">↓ Save Data</button>
@@ -590,7 +783,7 @@ function loadDBTail(){
   return _tailPromise;
 }
 function dbGrew(){
-  _titleIndex=null; _dirIndex=null; _blindIdx=null; _peopleIdx=null; _peopleIdxFor=''; _dbHasIds=null; _voteIdx=null;
+  _titleIndex=null; _dirIndex=null; _blindIdx=null; _peopleIdx=null; _peopleIdxFor=''; _dbHasIds=null; _voteIdx=null; _idIdx=null;
   invalidateCoverage();
   updateConfigBadge();
   const res=document.getElementById('page-results');
@@ -808,10 +1001,12 @@ const STATE = { userName:'', selectedFiles:[], currentCat:'directors',
   hiddenPeople:{directors:[],writers:[],actors:[]},
   // From the export: your four profile favourites, in order, and every film you
   // gave a heart — both "Name||Year" keys. They break ties on the Films tab.
-  _favorites:[], _liked:[] };
+  _favorites:[], _liked:[],
+  _crowns:{},    // year -> "Name||Year" of the film of the year picked in Wrapped
+  _reviews:[] };  // {name,year,date,text} from reviews.csv, for Wrapped
 
 // ─── Routing ──────────────────────────────────────────────────────────────────
-function showPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function showPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); if(id==='page-results') friendArrived(); }
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 let configOpen=false;
@@ -990,6 +1185,32 @@ function parseRatingDates(text){
     const year=parseInt(c[yearI],10);
     const k=name+'||'+(Number.isFinite(year)?year:null);   // same key shape the diary uses
     if(!out[k]||date<out[k]) out[k]=date;                  // earliest rating wins
+  }
+  return out;
+}
+
+// reviews.csv, kept for Wrapped: your own lines, tied to the sitting they were
+// written about. They stay in this browser and are never part of a share link.
+const REVIEW_MAX=1500, REVIEWS_MAX=6000;
+function cleanReview(t){
+  return String(t).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,REVIEW_MAX);
+}
+function parseReviewsCSV(text){
+  const rows=parseCSVRows(text).filter(r=>r.length>1||r[0]);
+  if(!rows.length) return [];
+  const header=rows[0].map(h=>h.toLowerCase().trim()), gi=k=>header.indexOf(k);
+  const nameI=gi('name'), yearI=gi('year'), dateI=gi('watched date'), textI=gi('review');
+  if([nameI,yearI,dateI,textI].some(i=>i<0)) return [];
+  return sanitizeReviews(rows.slice(1).map(c=>({name:c[nameI],year:parseInt(c[yearI],10),date:c[dateI],text:c[textI]})));
+}
+function sanitizeReviews(raw){
+  if(!Array.isArray(raw)) return [];
+  const out=[];
+  for(const r of raw){
+    if(!r||typeof r.name!=='string'||typeof r.text!=='string'||!DIARY_DATE_RE.test(String(r.date||''))) continue;
+    const text=cleanReview(r.text);
+    if(text) out.push({name:r.name.slice(0,300),year:Number.isFinite(r.year)?r.year:null,date:r.date,text});
+    if(out.length>=REVIEWS_MAX) break;
   }
   return out;
 }
@@ -1582,7 +1803,7 @@ function applySavedData(d){
   WRITERS_SKIP_DIRECTED=d.writersSkipDirected===true; { const el=document.getElementById('cb-writersSkipDirected'); if(el) el.checked=WRITERS_SKIP_DIRECTED; }
   if(d.weights&&typeof d.weights==='object') setWeightsUI(d.weights);   // before scoring, which reads them
   STATE.hiddenPeople=sanitizeHiddenPeople(d.hiddenPeople);
-  STATE._favorites=sanitizeFilmKeys(d.favorites,4); STATE._liked=sanitizeFilmKeys(d.liked,20000);
+  STATE._favorites=sanitizeFilmKeys(d.favorites,4); STATE._liked=sanitizeFilmKeys(d.liked,20000); STATE._crowns=sanitizeCrowns(d.crowns); STATE._reviews=sanitizeReviews(d.reviews);
   STATE._totalFilms=Number.isFinite(d.totalFilms)?d.totalFilms:0;
   STATE._matchedFilms=Number.isFinite(d.matchedFilms)?d.matchedFilms:0;
   STATE._missList=sanitizeMissList(d.missList);
@@ -1846,7 +2067,7 @@ async function startAnalysis(){
   document.getElementById('proc-title').textContent=STATE.userName?`Sculpting ${STATE.userName}'s mountain…`:'Sculpting your mountain…';
   showPage('page-processing');
   try{
-    let allRaw=[], diary=[], ratedOn={}, wlRows=[], wlError='', liked=null, favUris=null, uris={};
+    let allRaw=[], diary=[], reviews=[], ratedOn={}, wlRows=[], wlError='', liked=null, favUris=null, uris={};
     const skipped=[];
     let lastError=null;
     for(const file of STATE.selectedFiles){
@@ -1864,6 +2085,7 @@ async function startAnalysis(){
       try{ allRaw=allRaw.concat(parseLetterboxdCSV(text)); }
       catch(e){ skipped.push(file.name); lastError=e; continue; }
       diary=diary.concat(parseDiaryCSV(text));   // same text, second pass — keeps the dates
+      reviews=reviews.concat(parseReviewsCSV(text));
       Object.assign(uris,parseFilmUris(text));
       const rd=parseRatingDates(text);
       for(const k in rd) if(!ratedOn[k]||rd[k]<ratedOn[k]) ratedOn[k]=rd[k];
@@ -1871,6 +2093,7 @@ async function startAnalysis(){
     STATE._diary=dedupeDiary(diary); STATE._ratedOn=ratedOn; STATE._history=null;
     // Re-uploading only diary.csv keeps the likes and favourites already known
     if(liked) STATE._liked=liked;
+    if(reviews.length) STATE._reviews=reviews;
     if(favUris){ const favs=favUris.map(u=>uris[u]).filter(Boolean); if(favs.length||!favUris.length) STATE._favorites=favs; }
     STATE._lbSync=null; _lbSyncRun++;   // a fresh export supersedes any feed check in flight
     if(STATE.runId!==thisRunId) return;
@@ -2080,7 +2303,7 @@ function resetApp(){
   STATE._byDir=null;STATE._byWriter=null;STATE._byActor=null;STATE._byDirAll=null;STATE._filmData=null;STATE._films=null;
   STATE._totalFilms=0;STATE._matchedFilms=0;STATE._dbMisses=0;STATE._missList=[];STATE._activeGenre=null;STATE._activeDecade=null;STATE._conformity=null;
   STATE._diary=[];STATE._ratedOn={};STATE._history=null;STATE._filmog=loadFilmogCache();STATE.recMode='balanced';
-  STATE.hiddenPeople={directors:[],writers:[],actors:[]}; STATE._favorites=[]; STATE._liked=[];
+  STATE.hiddenPeople={directors:[],writers:[],actors:[]}; STATE._favorites=[]; STATE._liked=[]; STATE._crowns={}; STATE._reviews=[];
   STATE.lbUser='';STATE.lbSyncedAt=0;STATE._lbSync=null;_lbSyncRun++;renderLbSync();
   clearWatchlist();resetProviders();STATE.recSource='directors';invalidateCoverage();resetSettings();
   _catUI={}; _dirtyPanels.clear();
@@ -2443,6 +2666,7 @@ function buildSavePayload(){
     hiddenPeople:STATE.hiddenPeople,
     // Your Letterboxd profile favourites and liked films, as "Name||Year" keys
     favorites:STATE._favorites||[], liked:STATE._liked||[],
+    crowns:STATE._crowns||{}, reviews:STATE._reviews||[],
     wlWeights:Object.assign({},WL_WEIGHTS),
     filmWeights:Object.assign({},FILM_WEIGHTS),
     recMode:STATE.recMode, recSource:STATE.recSource, wlMaxRuntime:STATE.wlMaxRuntime, recPeople:STATE.recPeople, wlStreamOnly:STATE.wlStreamOnly,
@@ -6807,6 +7031,12 @@ function histYearSection(y,idx,earliest){
   </section>`;
 }
 
+function catchUpNote(h){
+  const c=h.caughtUp;
+  if(!c||!c.n) return '';
+  const days=c.days.map(d=>histDate(d)+' '+d.slice(0,4)), on=days.length>3?`${days.length} different days`:dirsLabel(days);
+  return `<br/><span style="color:#998870">${c.n} entries logged on ${on} are left out of the timeline: that is more film than fits in a day, so it reads as a backlog entered in one go. They still count as seen.</span>`;
+}
 function renderHistoryPanel(){
   const el=document.getElementById('cat-history');
   if(!el) return;
@@ -6842,6 +7072,7 @@ function renderHistoryPanel(){
       Only the top four is limited to first-time watches — a film counts as a revisit if you ticked rewatch, logged it earlier, or had already rated it.
       <span style="color:#7d7d94">That last tell reads the date in ratings.csv, which Letterboxd moves whenever a rating is edited, so a favourite re-rated on a rewatch can still look new.</span>
       ${gap?`<br/><span style="color:#998870">${gap}</span>`:''}
+      ${catchUpNote(h)}
     </div>
 
     ${rushmoreTimelineHTML()}
@@ -7294,11 +7525,24 @@ function yearDirectors(rows,dirScore){
   }).sort((a,b)=>(b.viewings-a.viewings)||(b.films-a.films)||((b.avg||0)-(a.avg||0))||(b.allTime-a.allTime)||a.name.localeCompare(b.name));
 }
 
-function computeHistory(){
-  const diary=STATE._diary||[];
+// More film than fits in a waking day isn't a day's viewing. It's a backlog entered
+// in one go, stamped with the day it was typed in (one diary holds 142 films on one
+// Thursday). Like a film logged without a date it counts as seen, so a later sitting
+// is still a revisit, but it can't sit on the timeline.
+const CATCHUP_HOURS=16, CATCHUP_GUESS=100;   // minutes assumed for a film with no known runtime
+function catchUpDays(views){
+  const mins={};
+  for(const v of views) mins[v.date]=(mins[v.date]||0)+(v.runtime||CATCHUP_GUESS);
+  return new Set(Object.keys(mins).filter(d=>mins[d]>CATCHUP_HOURS*60));
+}
+
+// Your library unless told otherwise: a Wrapped opened from a friend's link brings its own.
+function computeHistory(lib){
+  const L=lib||{diary:STATE._diary,filmData:STATE._filmData,ratedOn:STATE._ratedOn,directors:STATE.directors,films:STATE._films};
+  const diary=L.diary||[];
   if(!diary.length) return null;
-  const fd=STATE._filmData||{};
-  const ratedOn=STATE._ratedOn||{};
+  const fd=L.filmData||{};
+  const ratedOn=L.ratedOn||{};
 
   // Was the film already familiar when you sat down? Three independent tells,
   // because no single one is reliable on its own:
@@ -7317,7 +7561,7 @@ function computeHistory(){
 
   // Attach crew, genre and era to every viewing. A film the lookup missed still
   // counts toward the year's volume — it just sits out the trend sections.
-  const views=diary.map(v=>{
+  const logged=diary.map(v=>{
     const key=v.name+'||'+v.year;
     const d=fd[key]||null;
     return {name:v.name, filmYear:v.year, rating:v.rating, rewatch:v.rewatch, date:v.date,
@@ -7334,6 +7578,7 @@ function computeHistory(){
       // to the back catalogue". Negative for a festival run seen before release.
       age:Number.isFinite(v.year)?(+v.date.slice(0,4))-v.year:null};
   });
+  const bulk=catchUpDays(logged), views=logged.filter(v=>!bulk.has(v.date));
 
   const genresOf=v=>v.genres, decadeOf=v=>v.decade==null?[]:[v.decade];
   const allGenre=profileBy(views,genresOf), allDecade=profileBy(views,decadeOf);
@@ -7342,12 +7587,12 @@ function computeHistory(){
   // Earliest diary viewing per director. "New" means new to the diary — if you
   // logged a backlog without dates, this can't know you'd seen them before.
   const firstSeen={}, byDirector={}, firstWasNew={};
-  for(const v of views) for(const n of dirsOf(v)){
+  for(const v of logged) for(const n of dirsOf(v)){
     if(!firstSeen[n]||v.date<firstSeen[n]){
       firstSeen[n]=v.date;
       // If the earliest entry we hold is itself a revisit, you knew this director
       // before the diary did, so the year can't claim to have found them.
-      firstWasNew[n]=!v.revisit;
+      firstWasNew[n]=!v.revisit&&!bulk.has(v.date);
     }
     (byDirector[n]||(byDirector[n]=[])).push(v);
   }
@@ -7361,7 +7606,7 @@ function computeHistory(){
   // film — a favourite you already knew about isn't a discovery. Revisits still
   // count everywhere else: the totals, the average, the hours, the trends.
   const dirScore={};
-  (STATE.directors||[]).forEach(d=>{ dirScore[d.name]=d.score||0; });
+  (L.directors||[]).forEach(d=>{ dirScore[d.name]=d.score||0; });
   const ds=v=>Math.max(0,...dirsOf(v).map(n=>dirScore[n]||0));   // a co-directed film ranks by its better director
   const pickTop=rows=>{
     const best={};
@@ -7373,14 +7618,14 @@ function computeHistory(){
     return Object.values(best).sort((a,b)=>
       (b.rating-a.rating)
       ||(ds(b)-ds(a))
-      ||(a.date<b.date?-1:a.date>b.date?1:0)).slice(0,4);
+      ||(a.date<b.date?-1:a.date>b.date?1:0)).slice(0,8);   // eight for Wrapped's knockout; the History tab shows four
   };
 
   const byYear={};
   for(const v of views) (byYear[v.y]||(byYear[v.y]=[])).push(v);
 
   const years=Object.keys(byYear).map(Number).sort((a,b)=>b-a).map(y=>{
-    const rows=byYear[y];
+    const rows=byYear[y], top8=pickTop(rows);
     const byMonth=new Array(12).fill(0), byDow=new Array(7).fill(0);
     for(const v of rows){ byMonth[v.mo]++; byDow[v.dow]++; }
     const peak=byMonth.indexOf(Math.max(...byMonth));
@@ -7425,7 +7670,7 @@ function computeHistory(){
       minutes:rows.reduce((a,v)=>a+v.runtime,0),
       runtimeKnown:rows.filter(v=>v.runtime>0).length,
       byMonth, peakMonth:peak, peakCount:byMonth[peak],
-      top4:pickTop(rows),
+      top4:top8.slice(0,4), top8,
       directors:yearDirectors(rows,dirScore),
       genreUp:gm.filter(m=>m.delta>0.02).slice(0,TREND_SHOWN),
       genreDown:gm.filter(m=>m.delta<-0.02).slice(-TREND_SHOWN).reverse(),
@@ -7457,7 +7702,8 @@ function computeHistory(){
     last:views.length?views[views.length-1].date:null,
     // The scoring pipeline sees every uploaded film; the diary is usually a subset.
     // The gap is worth naming rather than letting the page imply full coverage.
-    libraryFilms:(STATE._films||[]).length};
+    libraryFilms:(L.films||[]).length,
+    caughtUp:{days:[...bulk].sort(),n:logged.length-views.length}};
 }
 
 function getHistory(){
@@ -7540,22 +7786,35 @@ function onSettingSlider(key, val){
 }
 
 // ─── Wrapped ──────────────────────────────────────────────────────────────────
-// One diary year told as a story, a screen at a time, ending on a share card. It
-// reads the same history model as the History tab, so the two can't disagree;
-// what's added here is what a year section doesn't have: genre totals, actors, the
-// boldest rating and a "type". A slide with nothing honest to say is left out.
+// One diary year told as a film: a countdown leader, a run of scenes, closing
+// credits and a poster to share. It reads the same history model as the History
+// tab, so the two can't disagree; what's added here is what a year section doesn't
+// have — acts, actors, the boldest ratings, a "type", and a film of the year you
+// pick yourself. A scene with nothing honest to say is left out.
 const WRAP_MIN=5;          // viewings a year needs before it gets a Wrapped
 const WRAP_DOW_MIN=4;      // viewings on one weekday before it's called film night
 const WRAP_TAKE_MIN=1;     // stars from the crowd before a rating is a hot take
-const WRAP_COLORS={ intro:['#1a1230','#e6c65c'], volume:['#4a1420','#ffb38a'], rhythm:['#0e3140','#8fdcd6'],
-  genres:['#3b1748','#f0a6e0'], directors:['#14142a','#e6c65c'], actors:['#123a2a','#a8e6a1'], ratings:['#4a2a0c','#ffcf6b'],
-  type:['#1c2460','#b9c4ff'], top:['#3d0f1c','#ffc2b0'], end:['#1a1230','#e6c65c'] };
+const WRAP_ACT_MIN=3;      // viewings a quarter needs to be an act
+const WRAP_WALL_MAX=1000;  // posters on the wall, in the scene and on the card
+// Scene id → [background, ink, accent]. The ink also colours the controls on top.
+const WRAP_COLORS={ intro:['#d3361f','#fff3dc','#1c0f0a'], leader:['#e4dcc6','#1a1612','#1a1612'], volume:['#0c0a0a','#fff3dc','#f3a712'],
+  rhythm:['#0a3a3c','#e9f5ec','#ffb52e'], genres:['#e8452c','#fff6e5','#fff6e5'], acts:['#1c2b4a','#fff6e5','#ffb52e'],
+  guess:['#f3b61f','#1b1206','#1b1206'], directors:['#07070f','#f0e8d8','#e6c65c'], actors:['#a81f1a','#fff3dc','#ffd27a'],
+  time:['#e9d8a6','#2b1d0e','#9b2c12'], ratings:['#17324d','#f4e9cd','#f3a712'], verdicts:['#f4e9cd','#1b1206','#c22f17'],
+  type:['#1f7a70','#f4e9cd','#c22f17'], cards:['#141233','#f4e9cd','#f3a712'], age:['#df7a2b','#1b1206','#1b1206'], then:['#3b2063','#ffe9c7','#ff9f45'],
+  records:['#e6b8ae','#2a1214','#8f2318'], words:['#e7e1d1','#1b1612','#a3261c'], quiz:['#23523c','#f6efd9','#f3b61f'],
+  send:['#d3361f','#fff3dc','#1c0f0a'], bye:['#d3361f','#fff3dc','#1c0f0a'],
+  duo:['#e8452c','#fff6e5','#1b1206'], match:['#f4e9cd','#1b1206','#c22f17'], both:['#0c0a0a','#fff3dc','#f3a712'], fights:['#f4e9cd','#1b1206','#c22f17'],
+  ground:['#07070f','#f0e8d8','#e6c65c'], swap:['#2a9d8f','#06201c','#06201c'], duoend:['#1a1418','#fbeed8','#f3a712'], bracket:['#1d1026','#fbeed8','#f3a712'], credits:['#000000','#f0e8d8','#e6c65c'], end:['#1a1418','#fbeed8','#f3a712'] };
+const WRAP_BANDS=[['#e8452c','#fff6e5'],['#f3a712','#1b1206'],['#f4e9cd','#1b1206'],['#2a9d8f','#06201c'],['#1d3557','#f4e9cd']];
+const WRAP_ACTS=[['#1c2b4a','#fff6e5'],['#2f6b4f','#fff6e5'],['#e08a1e','#1b1206'],['#6d2230','#fff6e5']];
+const WRAP_ROMAN=['I','II','III','IV'];
 
 function wrappedYears(){
-  const n={};
-  for(const v of STATE._diary||[]){ const y=+v.date.slice(0,4); n[y]=(n[y]||0)+1; }
-  return Object.keys(n).map(Number).filter(y=>n[y]>=WRAP_MIN).sort((a,b)=>b-a);
+  const h=getHistory();
+  return h?h.years.filter(y=>y.viewings>=WRAP_MIN).map(y=>y.year):[];
 }
+function wrOwn(name){ return name+(/s$/i.test(name)?'’':'’s'); }
 // The year in progress is only worth wrapping once it's nearly over; until
 // November the latest finished year leads. Every year stays a tap away.
 function wrappedDefaultYear(now){
@@ -7563,146 +7822,591 @@ function wrappedDefaultYear(now){
   return (d.getMonth()>=10?years[0]:years.find(y=>y<d.getFullYear()))||years[0]||null;
 }
 
-function wrappedStats(year){
-  const h=getHistory(), y=h&&h.years.find(x=>x.year===year);
+// `lib` is a friend's year, unpacked from their link; without one the year is yours.
+function wrappedStats(year,lib){
+  const h=lib?computeHistory(lib):getHistory(), y=h&&h.years.find(x=>x.year===year);
   if(!y) return null;
-  const fd=STATE._filmData||{}, rows=h.rows.filter(v=>v.y===year), dataOf=v=>fd[v.name+'||'+v.filmYear]||null;
+  const fd=(lib?lib.filmData:STATE._filmData)||{}, rows=h.rows.filter(v=>v.y===year), keyOf=v=>v.name+'||'+v.filmYear, dataOf=v=>fd[keyOf(v)]||null;
   const last=rows.reduce((m,v)=>v.date>m?v.date:m,'');
-  const running=year===new Date().getFullYear();
+  const running=lib?lib.running:year===new Date().getFullYear();
 
   // Against last year — to the same date when this one is still running, and not
   // at all when the diary only began partway through last year.
   const cut=running?last.slice(5):'12-31';
   const prevN=h.first<=(year-1)+'-01-31'?h.rows.filter(v=>v.y===year-1&&v.date.slice(5)<=cut).length:0;
-  const start=h.first.slice(0,4)===String(year)?h.first:year+'-01-01';
-  const span=dayNum(running?last:year+'-12-31')-dayNum(start)+1;
 
   const gp=profileBy(rows,v=>v.genres);
   const genres=Object.entries(gp.cnt).map(([key,n])=>({key,n,share:n/gp.base})).sort((a,b)=>(b.n-a.n)||a.key.localeCompare(b.key));
 
+  // Every film once, in the order you got to it, at the best rating you gave it
+  const byKey=new Map();
+  for(const v of rows){
+    const k=keyOf(v), f=byKey.get(k);
+    if(f){ f.count++; f.rating=Math.max(f.rating,v.rating||0); }
+    else byKey.set(k,{key:k,name:v.name,year:v.filmYear,date:v.date,rating:v.rating||0,count:1,poster:(dataOf(v)||{}).poster||null});
+  }
+  const films=[...byKey.values()], filmOf=v=>byKey.get(keyOf(v));
+
   // Actors by distinct films, so one rewatched favourite doesn't crown its whole cast
   const by={};
   for(const v of rows) for(const n of new Set(((dataOf(v)||{}).actors||[]).slice(0,TOP_ACTORS))){
-    const a=by[n]||(by[n]={name:n,titles:new Map(),viewings:0,sum:0,rated:0});
-    a.titles.set(v.name+'||'+v.filmYear,v.name); a.viewings++;
+    const a=by[n]||(by[n]={name:n,seen:new Set(),viewings:0,sum:0,rated:0,minutes:0});
+    a.seen.add(filmOf(v)); a.viewings++; a.minutes+=v.runtime;
     if(v.rating>0){ a.sum+=v.rating; a.rated++; }
   }
-  const actors=Object.values(by).map(a=>({name:a.name,films:a.titles.size,titles:[...a.titles.values()],viewings:a.viewings,avg:a.rated?a.sum/a.rated:0}))
+  const actors=Object.values(by).map(a=>({name:a.name,films:a.seen.size,list:[...a.seen],viewings:a.viewings,minutes:a.minutes,avg:a.rated?a.sum/a.rated:0}))
     .filter(a=>a.films>=2).sort((a,b)=>(b.films-a.films)||(b.viewings-a.viewings)||(b.avg-a.avg)||a.name.localeCompare(b.name));
 
-  // Same guard as Hot Takes: a film outside the database has too thin a crowd score
-  let take=null;
+  // The rating furthest above the crowd and the one furthest below. Same guard as
+  // Hot Takes: a film outside the database has too thin a crowd score.
+  const takes={up:null,down:null};
   for(const v of rows){
     if(!(v.rating>0)||!(v.voteAvg>0)) continue;
-    const diff=v.rating-v.voteAvg;
-    if(Math.abs(diff)<WRAP_TAKE_MIN||(take&&Math.abs(diff)<=Math.abs(take.diff))) continue;
-    if(!FILM_DB[v.name+'||'+v.filmYear]&&!fuzzyDBMatch({name:v.name,year:v.filmYear})) continue;
-    take={name:v.name,year:v.filmYear,rating:v.rating,crowd:v.voteAvg,diff};
+    const diff=v.rating-v.voteAvg, side=diff>0?'up':'down', best=takes[side];
+    if(Math.abs(diff)<WRAP_TAKE_MIN||(best&&Math.abs(diff)<=Math.abs(best.diff))) continue;
+    if(!FILM_DB[keyOf(v)]&&!fuzzyDBMatch({name:v.name,year:v.filmYear})) continue;
+    takes[side]={film:filmOf(v),name:v.name,rating:v.rating,crowd:v.voteAvg,diff};
   }
-  const dated=rows.filter(v=>Number.isFinite(v.filmYear));
-  const oldest=dated.length?dated.reduce((a,b)=>b.filmYear<a.filmYear?b:a):null;
-  const s={year,y,running,through:last,prevN,everyDays:span/rows.length,
+
+  // A quarter is an act, named for the genre that took up more of it than of the
+  // whole year — by plain count every act would be Drama. No genre names two acts.
+  const used=new Set(), acts=[];
+  for(let q=0;q<4;q++){
+    const qr=rows.filter(v=>Math.floor(v.mo/3)===q);
+    if(qr.length<WRAP_ACT_MIN) continue;
+    const p=profileBy(qr,v=>v.genres);
+    const g=Object.entries(p.cnt).filter(([k,n])=>n>=2&&!used.has(k)).map(([k,n])=>({k,n,lift:n/p.base-gp.cnt[k]/gp.base}))
+      .sort((a,b)=>(b.lift-a.lift)||(b.n-a.n)||a.k.localeCompare(b.k))[0];
+    if(!g) continue;
+    used.add(g.k);
+    // The pick is the act's best film of that genre, so the poster beside the word fits it
+    const best=qr.filter(v=>v.rating>0&&v.genres.includes(g.k)).sort((a,b)=>(b.rating-a.rating)||(a.revisit-b.revisit)||((b.voteAvg||0)-(a.voteAvg||0))||(a.date<b.date?-1:1))[0];
+    acts.push({q,n:qr.length,genre:g.k,best:best?{...filmOf(best),rating:best.rating}:null});
+  }
+
+  const dated=films.filter(f=>Number.isFinite(f.year));
+  // A friend's link brings its own order: ties are broken by director scores it doesn't carry
+  const pool=lib?lib.top.map(k=>byKey.get(k)).filter(Boolean):y.top8.filter(v=>v.rating>0).map(v=>({...filmOf(v),rating:v.rating}));
+  const dirs=y.directors.length&&y.directors[0].viewings>=2?y.directors.slice(0,4):[];
+  const s={year,y,running,through:last,prevN,from:lib||null,name:(lib?lib.name:STATE.userName)||'',
     hours:Math.floor(y.minutes/60),hoursPartial:y.runtimeKnown<y.viewings,
-    genres,actors,take,oldest:oldest?{name:oldest.name,year:oldest.filmYear}:null,
+    genres,films,actors,takes,acts,
+    days:rows.reduce((m,v)=>{ m[v.date]=(m[v.date]||0)+1; return m; },{}),
+    oldest:dated.length?dated.reduce((a,b)=>b.year<a.year?b:a):null,
+    midYear:dated.length?Math.floor(median(dated.map(f=>f.year))):null,
+    byDecade:profileBy(rows,v=>v.decade==null?[]:[v.decade]).cnt,
     again:repeatFilms(rows)[0]||null,
-    directors:y.directors.length&&y.directors[0].viewings>=2?y.directors.slice(0,4):[],
-    top4:y.top4.filter(v=>v.rating>0).map(v=>({name:v.name,year:v.filmYear,rating:v.rating,poster:(dataOf(v)||{}).poster||null})),
-    decades:new Set(dated.map(v=>v.decade)).size};
+    // Each director's face is their film you rated highest this year
+    directors:dirs.map(d=>({...d,face:rows.filter(v=>dirsOf(v).includes(d.name)).map(filmOf).sort((a,b)=>b.rating-a.rating)[0]})),
+    top4:pool.slice(0,4),
+    // Eight play off when a tie runs past fourth place, so the cut is never a coin toss
+    pool:pool.length>=8&&pool[4].rating===pool[0].rating?pool:pool.length>=4?pool.slice(0,4):pool.length>=2?pool.slice(0,2):[]};
   s.type=wrappedType(s);
+  s.age=s.midYear==null?null:wrFilmAge(year,s.midYear);
+  s.past=wrappedPast(s,h);
+  s.records=wrappedRecords(s,rows,filmOf,dataOf);
+  s.cards=wrappedCards(s,rows,filmOf);
+  s.words=lib?null:wrappedWords(year,byKey);
+  s.quiz=lib?friendQuiz(s,rows,filmOf):lineQuiz(s);
+  s.scales=wrappedScales(s);
   return s;
+}
+
+// Film age: how old someone is now who was eighteen when the middle film of your year came out
+function wrFilmAge(year,mid){ return 18+Math.max(0,year-mid); }
+
+// This year beside the ones before it, newest first, and the genre that moved most since last year
+function wrappedPast(s,h){
+  const list=h.years.filter(y=>y.viewings>=WRAP_MIN&&y.year<=s.year).slice(0,5).map(y=>{
+    const rows=h.rows.filter(v=>v.y===y.year), made=[...new Map(rows.map(v=>[v.name+'||'+v.filmYear,v.filmYear])).values()].filter(Number.isFinite);
+    const t=y.year===s.year?s:{y,from:s.from,directors:y.directors.length&&y.directors[0].viewings>=2?y.directors:[],
+      genres:Object.keys(profileBy(rows,v=>v.genres).cnt),byDecade:profileBy(rows,v=>v.decade==null?[]:[v.decade]).cnt};
+    const top=y.top8.find(v=>v.rating>0);
+    return {year:y.year,viewings:y.viewings,type:wrappedType(t).name,age:made.length?wrFilmAge(y.year,Math.floor(median(made))):null,
+      top:top?{name:top.name,poster:((s.from?s.from.filmData:STATE._filmData||{})[top.name+'||'+top.filmYear]||{}).poster}:null};
+  });
+  let shift=null;
+  if(list[1]&&list[1].year===s.year-1){
+    const was=profileBy(h.rows.filter(v=>v.y===s.year-1),v=>v.genres), now=Object.fromEntries(s.genres.map(g=>[g.key,g]));
+    if(was.base) for(const k of new Set([...Object.keys(was.cnt),...Object.keys(now)])){
+      const a=(was.cnt[k]||0)/was.base, b=now[k]?now[k].share:0;
+      if(Math.max(was.cnt[k]||0,now[k]?now[k].n:0)>=TREND_MIN&&Math.abs(b-a)>=.04&&(!shift||Math.abs(b-a)>Math.abs(shift.to-shift.from))) shift={genre:k,from:a,to:b};
+    }
+  }
+  return {list,shift};
+}
+
+// The year's extremes. Fewest people is by TMDB vote count, so it needs the built-in database.
+const WRAP_OBSCURE=1000;   // votes past which a film isn't obscure
+function wrappedRecords(s,rows,filmOf,dataOf){
+  const out=[], add=(label,v,fact)=>{ if(v) out.push({label,film:filmOf(v),fact}); };
+  const least=(list,f)=>list.reduce((a,b)=>!a||f(b)<f(a)?b:a,null), timed=rows.filter(v=>v.runtime>0);
+  const votes=v=>{ const m=letterboxdDBMatch({name:v.name,year:v.filmYear}); return m?m.data.votes:null; };
+  add('First of the year',rows[0],histDate(rows[0].date));
+  if(timed.length>=WRAP_MIN){
+    const l=least(timed,v=>-v.runtime), k=least(timed,v=>v.runtime);
+    add('Longest',l,fmtDuration(l.runtime)); add('Shortest',k,fmtDuration(k.runtime));
+  }
+  const rare=least(rows.filter(v=>votes(v)!=null&&votes(v)<WRAP_OBSCURE),votes);
+  if(rare) add('Deepest cut',rare,`${votes(rare).toLocaleString()} vote${votes(rare)!==1?'s':''} on TMDB`);
+  const day=s.y.biggestDays[0];
+  if(day){ const on=rows.filter(v=>v.date===day.date); add('Fullest day',least(on,v=>-v.rating),`${day.n} films on ${histDate(day.date)}`); }
+  add(s.running?'Latest':'Last of the year',rows[rows.length-1],histDate(rows[rows.length-1].date));
+  return out.length>=4?out:[];
+}
+
+// Trading cards: the directors and actors of the year, three of each where there are three.
+// A film is the picture on one card only, so the sheet isn't the same poster six times.
+function wrappedCards(s,rows,filmOf){
+  const best=l=>[...l].sort((a,b)=>b.rating-a.rating);
+  const D=s.y.directors.filter(d=>d.films>=2).map(d=>({job:'Director',...d,list:best(new Set(rows.filter(v=>dirsOf(v).includes(d.name)).map(filmOf)))}));
+  const A=s.actors.map(a=>({job:'Actor',...a,list:best(a.list)}));
+  const dn=Math.min(D.length,Math.max(3,6-A.length)), pick=[...D.slice(0,dn),...A.slice(0,6-dn)], used=new Set();
+  if(pick.length<4) return [];
+  return pick.slice(0,pick.length<6?4:6).map((p,i,all)=>{
+    const art=p.list.find(f=>f.poster&&!used.has(f.key))||p.list[0]; used.add(art.key);
+    return {job:p.job,name:p.name,films:p.films,hours:Math.round(p.minutes/60),avg:p.avg||0,best:p.list[0].rating>0?p.list[0]:null,art,
+      rank:all.slice(0,i).filter(x=>x.job===p.job).length};
+  });
+}
+
+// ── Your reviews ─────────────────────────────────────────────────────────────
+const WRAP_STOP=new Set(`about above actually after again all almost also although always and another any anything are aren around back bad because been before being best better big bit both but came can cannot come could couldn did didn does doesn doing don done down each else end enough entire especially even ever every everyone everything feel feels felt few film films first for from full gets getting give gives goes going good got great guess had has hasn have having her here him his how into isn its just kind know least less let like little long look lot made make makes making many maybe might more most movie movies much must need never new not nothing now off one only other our out over own part people pretty put quite rather really right same saw say see seen she should shouldn show since some someone something sometimes still such sure take takes than that the their them then there these they thing things think this those though through time times too two under until upon use used very wait want wants was wasn watch watched watching way ways well went were weren what when where which while who whole why will with without won would wouldn wow yeah yes yet you your`.split(/\s+/));
+const WRAP_SWEAR=/^(f+u+c+k|shit|bitch|cunt|dick|cock|ass(es|hole)?$|bastard|whore|slut)/;   // counted, but never the word in giant letters
+const wrWords=t=>t.toLowerCase().replace(/[’']/g,"'").match(/[\p{L}][\p{L}']*/gu)||[];
+// Same text, same number: picks look shuffled but don't change between openings
+function wrHash(t){ let h=2166136261; for(let i=0;i<t.length;i++) h=Math.imul(h^t.charCodeAt(i),16777619); return h>>>0; }
+function wrShuffle(list,salt,of){ return [...list].sort((a,b)=>wrHash(salt+of(a))-wrHash(salt+of(b))); }
+function wrappedWords(year,byKey){
+  const list=[], seen=new Set();
+  for(const r of STATE._reviews||[]){
+    const film=byKey.get(r.name+'||'+r.year), id=r.date+r.name;
+    if(!film||!r.date.startsWith(year+'-')||seen.has(id)) continue;
+    seen.add(id); list.push({film,text:r.text,n:wrWords(r.text).length});
+  }
+  if(list.length<WRAP_MIN) return null;
+  // By how many reviews use it, so one rant can't choose the word of the year
+  const uses={};
+  for(const r of list) for(const w of new Set(wrWords(r.text).map(w=>w.replace(/'.*$/,'')))) if(w.length>2&&!WRAP_STOP.has(w)) uses[w]=(uses[w]||0)+1;
+  const fav=Object.entries(uses).filter(e=>e[1]>=3).sort((a,b)=>(b[1]-a[1])||(b[0].length-a[0].length)||(a[0]<b[0]?-1:1)).slice(0,4).map(([w,n])=>({w,n}));
+  const clean=fav.findIndex(x=>!WRAP_SWEAR.test(x.w)); if(clean>0) fav.unshift(fav.splice(clean,1)[0]);
+  return {list,total:list.reduce((a,r)=>a+r.n,0),longest:list.reduce((a,b)=>b.n>a.n?b:a),fav,
+    lines:wrShuffle(list.filter(r=>r.text.length>=12&&r.text.length<=170),'line'+year,r=>r.text)};
+}
+// The film's own name in its review would give the answer away
+function maskTitle(text,name){
+  const cut=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), words=wrWords(name).filter(w=>w.length>3&&!WRAP_STOP.has(w));
+  const hide=(t,w,flags)=>t.replace(new RegExp(`(^|[^\\p{L}])${cut(w)}(?![\\p{L}])`,flags),'$1____');
+  let t=hide(text,name,name.length>3?'giu':'gu');   // "It" and "Us" only where they're written as a title
+  for(const w of words) t=hide(t,w,'giu');
+  return t.replace(/____(\s+____)+/g,'____');
+}
+const WRAP_ROUNDS=3;
+function lineQuiz(s){
+  if(!s.words) return [];
+  const films=[...new Map(s.words.list.map(r=>[r.film.key,r.film])).values()], used=new Set(), rounds=[];
+  if(films.length<4) return [];
+  for(const r of wrShuffle(s.words.list.filter(r=>r.text.length>=25&&r.text.length<=180),'quiz'+s.year,r=>r.text)){
+    if(used.has(r.film.key)||rounds.length===WRAP_ROUNDS) continue;
+    used.add(r.film.key);
+    const opts=wrShuffle([r.film,...wrShuffle(films.filter(f=>f.key!==r.film.key),r.text,f=>f.key).slice(0,3)],r.text+'!',f=>f.key);
+    rounds.push({ask:'Which film did you say this about?',quote:maskTitle(r.text,r.film.name),opts:opts.map(f=>f.name),right:opts.indexOf(r.film),film:r.film});
+  }
+  return rounds.length===WRAP_ROUNDS?rounds:[];
+}
+// For someone else's year: what they gave three films you'll have an opinion on, then
+// the one they crowned. The surprising scores on well-known films make the best questions.
+function friendQuiz(s,rows,filmOf){
+  const who=s.name||'your friend', used=new Set([s.takes.up,s.takes.down].filter(Boolean).map(t=>t.name)), rounds=[];   // those two were just on screen
+  const pull=v=>{ const m=letterboxdDBMatch({name:v.name,year:v.filmYear}), n=m?m.data.votes||0:0; return Math.log10(1+n)*(.6+Math.abs(v.rating-(v.voteAvg||v.rating))); };
+  for(const v of rows.filter(v=>v.rating>0).map(v=>[pull(v),v]).sort((a,b)=>(b[0]-a[0])||(a[1].name<b[1].name?-1:1)).map(x=>x[1])){
+    if(used.has(v.name)||rounds.length===WRAP_ROUNDS) continue;
+    used.add(v.name);
+    // Four scores a star apart with the right one anywhere among them
+    let low=v.rating-wrHash(v.name)%4; while(low<.5) low++; while(low+3>5) low--;
+    if(low<.5) continue;
+    const opts=[low,low+1,low+2,low+3];
+    rounds.push({ask:`What did ${who} give it?`,opts:opts.map(starsText),right:opts.indexOf(v.rating),film:filmOf(v),show:true});
+  }
+  const crown=wrappedCrown(s);
+  if(crown&&s.pool.length>=2){
+    const opts=wrShuffle([crown,...s.pool.filter(f=>f.key!==crown.key).slice(0,3)],'crown'+s.year,f=>f.key);
+    rounds.push({ask:`Which one did ${who} name film of the year?`,opts:opts.map(f=>f.name),right:opts.indexOf(crown),film:crown});
+  }
+  return rounds;
 }
 
 // Your type: each one is a measured habit against the level where it becomes
 // notable, and the habit furthest past its level wins. The line quotes the number.
 function wrappedType(s){
-  const y=s.y, pct=x=>Math.round(x*100)+'%', multi=y.doubles+y.triples, c=y.crowd, d=s.directors[0];
+  const y=s.y, pct=x=>Math.round(x*100)+'%', multi=y.doubles+y.triples, c=y.crowd, d=s.directors[0], You=s.from?'They':'You', you=You.toLowerCase(), your=s.from?'their':'your';
   const types=[
-    {name:'The Time Traveler',icon:'🕰',v:(y.medianAge||0)/20,line:`Half of what you watched was at least ${Math.floor(y.medianAge||0)} years old.`},
-    {name:'The First in Line',icon:'🍿',v:(y.newShare||0)/.45,line:`${pct(y.newShare||0)} of your viewings were new releases.`},
-    {name:'The Comfort Watcher',icon:'🛋',v:y.revisits/y.viewings/.35,line:`${pct(y.revisits/y.viewings)} of your viewings were films you already knew.`},
-    {name:'The Marathoner',icon:'🏃',v:y.activeDays?multi/y.activeDays/.3:0,line:`You watched two or more films on ${multi} different day${multi!==1?'s':''}.`},
-    {name:'The Tough Crowd',icon:'🧐',v:c?-c.signed/.35:0,line:c?`You rated films ${Math.abs(c.signed).toFixed(1)} stars below everyone else, on average.`:''},
-    {name:'The Enthusiast',icon:'💛',v:c?c.signed/.35:0,line:c?`You rated films ${Math.abs(c.signed).toFixed(1)} stars above everyone else, on average.`:''},
-    {name:'The Devotee',icon:'🎬',v:d?d.films/6:0,line:d?`You watched ${d.films} different films by ${d.name}.`:''}
+    {name:'The Time Traveler',v:(y.medianAge||0)/20,line:`Half of what ${you} watched was at least ${Math.floor(y.medianAge||0)} years old.`,tag:'They don’t make years like this anymore.'},
+    {name:'The First in Line',v:(y.newShare||0)/.45,line:`${pct(y.newShare||0)} of ${your} viewings were new releases.`,tag:'Opening night is every night.'},
+    {name:'The Comfort Watcher',v:y.revisits/y.viewings/.35,line:`${pct(y.revisits/y.viewings)} of ${your} viewings were films ${you} already knew.`,tag:'You know how it ends. Press play.'},
+    {name:'The Marathoner',v:y.activeDays?multi/y.activeDays/.3:0,line:`${You} watched two or more films on ${multi} different day${multi!==1?'s':''}.`,tag:'One more won’t hurt.'},
+    {name:'The Tough Crowd',v:c?-c.signed/.35:0,line:c?`${You} rated films ${Math.abs(c.signed).toFixed(1)} stars below everyone else, on average.`:'',tag:'Every star was earned.'},
+    {name:'The Enthusiast',v:c?c.signed/.35:0,line:c?`${You} rated films ${Math.abs(c.signed).toFixed(1)} stars above everyone else, on average.`:'',tag:'Loved it. Loved that one too.'},
+    {name:'The Devotee',v:d?d.films/6:0,line:d?`${You} watched ${d.films} different films by ${d.name}.`:'',tag:d?`This loyalty runs ${d.films} films deep.`:''}
   ].sort((a,b)=>b.v-a.v);
   if(types[0].v>=1) return types[0];
-  return {name:'The Omnivore',icon:'🌍',v:0,line:`${s.genres.length} genre${s.genres.length!==1?'s':''} from ${s.decades} decade${s.decades!==1?'s':''}, and no one habit ran the show.`};
+  const g=s.genres.length, dec=Object.keys(s.byDecade).length;
+  return {name:'The Omnivore',v:0,line:`${g} genre${g!==1?'s':''} from ${dec} decade${dec!==1?'s':''}, and no one habit ran the show.`,tag:'One viewer. No menu.'};
 }
-
-function wrappedSlides(s){
-  const y=s.y, n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, out=[];
-  const add=(id,html,hold)=>out.push({id,html,hold:!!hold});
-  const rows=list=>list.map((r,i)=>`<div class="wr-row"><span class="wr-n">${i+1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></div>`).join('');
-  const titles=t=>t.slice(0,3).join(', ')+(t.length>3?` +${t.length-3} more`:'');
-  const chart=(counts,labels,peak)=>{ const max=Math.max(1,...counts);
-    return `<div class="wr-chart" aria-hidden="true">${counts.map((c,i)=>`<div class="${i===peak?'pk':''}">${c?c:''}<i style="height:${c?Math.max(3,Math.round(c/max*72)):1}%"></i>${labels[i]||'&nbsp;'}</div>`).join('')}</div>`; };
-
-  add('intro',`<div class="wr-k">${esc(STATE.userName?STATE.userName+"'s":'Your')} year in film</div><div class="wr-big">${s.year}</div>
-    <div class="wr-p">${s.running?`Everything in your diary through ${histDate(s.through)}.`:'Everything in your diary, January to December.'}</div>
-    <div class="wr-pills"><button class="wr-pill go" onclick="stepWrapped(1)">Roll it</button></div>
-    ${wrappedYears().length>1?`<div class="wr-pills">${wrappedYears().filter(v=>v!==s.year).slice(0,6).map(v=>`<button class="wr-pill" onclick="showWrappedYear(${v})">${v}</button>`).join('')}</div>`:''}`,true);
-
-  const diff=y.viewings-s.prevN;
-  add('volume',`<div class="wr-k">You pressed play</div><div class="wr-big">${y.viewings}</div><div class="wr-h">time${y.viewings!==1?'s':''}</div>
-    <div class="wr-p">${s.hours?`That's ${s.hoursPartial?'at least ':''}<b>${n(s.hours,'hour')}</b> of film. `:''}${s.everyDays>1.15?`One every <b>${s.everyDays.toFixed(1)} days</b>.`:`About <b>${(1/s.everyDays).toFixed(1)} a day</b>.`}</div>
-    ${s.prevN?`<div class="wr-p">${diff?`<b>${Math.abs(diff)} ${diff>0?'more':'fewer'}</b> than`:'Exactly level with'} ${s.year-1}${s.running?' by the same date':''}.</div>`:''}
-    ${s.again?`<div class="wr-p">You watched <b>${esc(s.again.name)}</b> ${s.again.count===2?'twice':s.again.count+' times'}.</div>`:''}`);
-
-  const dow=dowClaim(y.byDow);
-  add('rhythm',`<div class="wr-k">Your busiest month was</div><div class="wr-h">${MONTHS_LONG[y.peakMonth]}</div>${chart(y.byMonth,MONTHS.map(m=>m[0]),y.peakMonth)}
-    <div class="wr-p">${dow&&dow.clear&&dow.n>=WRAP_DOW_MIN?`<b>${DOW_LONG[dow.i]}</b> was film night, with ${n(dow.n,'viewing')}. `:''}${y.streak>2?`Your longest streak ran <b>${y.streak} days</b>.`:''}</div>`);
-
-  if(s.genres.length>=2){
-    const g=s.genres.slice(0,5);
-    add('genres',`<div class="wr-k">The genre you kept choosing</div><div class="wr-h">${esc(g[0].key)}</div>
-      <div style="margin-top:20px">${g.map((x,i)=>`<div style="margin-bottom:13px"><div style="display:flex;justify-content:space-between;color:#f7f0e2;font-size:15px;margin-bottom:5px"><span>${esc(x.key)}</span><span>${Math.round(x.share*100)}%</span></div><div style="height:8px;border-radius:8px;width:${Math.max(2,x.share/g[0].share*100).toFixed(1)}%;background:${i?'#ffffff40':'var(--wr-ac)'}"></div></div>`).join('')}</div>
-      <div class="wr-p" style="font-size:13px">Share of viewings. Most films carry more than one genre.</div>`);
-  }
-  if(s.directors.length){
-    const d=s.directors[0];
-    add('directors',`<div class="wr-k">You spent the most time with</div><div class="wr-h">${esc(d.name)}</div>
-      ${s.directors.length===4?`<div style="margin:18px -26px 10px" aria-hidden="true">${buildInlineSVG(s.directors.map(x=>({name:x.name})),`Directors of ${s.year}`,x=>n(s.directors.find(t=>t.name===x.name).films,'film'),'0')}</div>`:'<div style="height:16px"></div>'}
-      <div>${rows(s.directors.map(x=>[x.name,`${n(x.films,'film')}: ${titles(x.titles)}`]))}</div>`);
-  }
-  if(s.actors.length){
-    const a=s.actors[0];
-    add('actors',`<div class="wr-k">The face you saw most</div><div class="wr-h">${esc(a.name)}</div>
-      <div class="wr-p">In <b>${n(a.films,'film')}</b> you watched in ${s.year}.</div>
-      <div style="margin-top:16px">${rows(s.actors.slice(0,5).map(x=>[x.name,`${n(x.films,'film')}: ${titles(x.titles)}`]))}</div>`);
-  }
-  if(y.ratedCount>=WRAP_MIN){
-    const t=s.take, pk=y.ratingHist.indexOf(Math.max(...y.ratingHist));
-    add('ratings',`<div class="wr-k">Your average rating</div><div class="wr-big">${y.avgRating.toFixed(1)}<span style="font-size:.4em"> ★</span></div>
-      ${chart(y.ratingHist,['½','1','','2','','3','','4','','5'],pk)}
-      ${t?`<div class="wr-p">Your boldest call: ${esc(starsText(t.rating))} for <b>${esc(t.name)}</b>. The crowd said ${t.crowd.toFixed(1)}.</div>`:''}`);
-  }
-  add('type',`<div class="wr-k">Which makes you</div><div style="font-size:64px;line-height:1.2" aria-hidden="true">${s.type.icon}</div><div class="wr-h">${esc(s.type.name)}</div>
-    <div class="wr-p">${esc(s.type.line)}</div>${s.oldest&&s.year-s.oldest.year>=10?`<div class="wr-p">Your oldest pick was <b>${esc(s.oldest.name)}</b>, from ${s.oldest.year}.</div>`:''}`);
-  if(s.top4.length){
-    const show=anyPoster(s.top4);
-    add('top',`<div class="wr-k">Your best first watch</div><div class="wr-h" style="font-size:clamp(24px,7.5cqw,36px)">${esc(s.top4[0].name)}</div>
-      ${show?`<div class="wr-posters">${s.top4.map(f=>`<div>${posterHTML(f.poster,f.name,120,true)}${esc(f.name)}<small>${esc(starsText(f.rating))}</small></div>`).join('')}</div>`
-            :`<div style="margin-top:16px">${rows(s.top4.map(f=>[f.name,starsText(f.rating)]))}</div>`}`);
-  }
-  add('end',`<div class="wr-k">That's a wrap on ${s.year}${s.running?' (so far)':''}</div>
-    <div>${[[y.viewings,'viewings'],s.hours?[s.hours.toLocaleString(),'hours']:null,s.genres[0]?[s.genres[0].key,'top genre']:null,s.directors[0]?[s.directors[0].name,'top director']:null,s.actors[0]?[s.actors[0].name,'top actor']:null,s.top4[0]?[s.top4[0].name,'best first watch']:null].filter(Boolean)
-      .map(([v,l])=>`<div style="padding:7px 0;color:#e8dfceb8;font-size:13px">${l}<div style="font-family:'Playfair Display',Georgia,serif;font-weight:700;color:#f7f0e2;font-size:22px;line-height:1.2;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>
-    <div class="wr-pills"><button class="wr-pill go" onclick="downloadWrappedCard()">↓ Save share card</button><button class="wr-pill" onclick="wrappedToHistory()">Full ${s.year} stats</button></div>`,true);
+// The four habits as sliders, 0 (left) to 1 (right); one the data can't place is left out
+function wrappedScales(s){
+  const y=s.y, clamp=x=>Math.max(0,Math.min(1,x));
+  return [
+    y.medianAge!=null?['New releases','Back catalogue',clamp(Math.log2(1+Math.max(0,y.medianAge))/Math.log2(41))]:null,
+    ['First watches','Old favourites',clamp(y.revisits/y.viewings/.7)],
+    y.crowd?['With the crowd','Against it',clamp(((100-y.crowd.agree)/50-.3)/.8)]:null,
+    y.activeDays?['One at a time','Double bills',clamp((y.doubles+y.triples)/y.activeDays/.5)]:null
+  ].filter(Boolean);
+}
+// The film you crowned for a year, if it's still one of that year's contenders
+function wrappedCrown(s){ const k=((s.from?s.from.crowns:STATE._crowns)||{})[s.year]; return (s.pool||[]).find(f=>f.key===k)||null; }
+function sanitizeCrowns(raw){
+  const out={};
+  if(raw&&typeof raw==='object') for(const y of Object.keys(raw)) if(/^\d{4}$/.test(y)&&typeof raw[y]==='string') out[y]=raw[y].slice(0,300);
   return out;
 }
 
+// A poster over its own initial, so one that's missing or won't load leaves a tile
+function wrPoster(f,size,style){
+  const u=f?posterURL(f.poster,size):'', t=String(f&&f.name||'').replace(/^(the|a|an)\s+/i,'').trim();
+  return `<span class="wr-po" style="${style||''}"><b>${esc((t[0]||'·').toUpperCase())}</b>${u?`<img src="${esc(u)}" alt="" onerror="this.remove()"/>`:''}</span>`;
+}
+// Condensed capitals set as large as the stage allows: `w` is the width to fill in cqw
+function wrFit(text,w,max){ return `font-size:${Math.min(max,w/(Math.max(2,String(text).length)*.4)).toFixed(1)}cqw`; }
+
+// Each scene: {id, html(), say, ms, hold}. `say` is what a screen reader hears in
+// place of the picture; a scene that waits for you has hold instead of a running time.
+// A friend's year is told about them: V picks between the two wordings.
+function wrappedSlides(s){
+  const y=s.y, n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, out=[];
+  // `edge` recolours the controls where a scene's own blocks run under them: [top, bottom]
+  const add=(id,ms,say,html,edge)=>out.push({id,ms,say,html:typeof html==='function'?html:()=>html,hold:!ms,edge:edge||[]});
+  const V=(mine,theirs)=>s.from?theirs:mine, name=s.name||'Your friend', your=V('your','their'), Your=V('Your','Their');
+  const who=s.from?wrOwn(name):s.name?wrOwn(s.name):'Your', big=(t,w,max,cls)=>`<div class="wr-t ${cls||''}" style="${wrFit(t,w,max)}">${esc(t)}</div>`;
+  const count=(to,from)=>`<span class="wr-count" style="--to:${to};--from:${from||0}"></span>`;
+  const others=s.from?[]:wrappedYears().filter(v=>v!==s.year).slice(0,5);
+
+  add('intro',0,`${who} ${s.year}, the motion picture. Based on ${n(y.viewings,'true viewing')}.`,
+    `<div class="wr-pad" style="justify-content:center">
+      <div class="wr-v">${esc(who)}</div>
+      <div class="wr-t" style="font-size:61cqw;line-height:.78;margin:1cqh -1cqw 2cqh">${s.year}</div>
+      <div class="wr-t" style="font-size:11.6cqw">The motion picture</div>
+      <div class="wr-v" style="margin-top:1.6cqh">Based on ${n(y.viewings,'true viewing')}${s.running?`,<br/>through ${histDate(s.through)}`:''}</div>
+      <div class="wr-pills"><button class="wr-pill go" onclick="stepWrapped(1)">Roll film</button></div>
+      ${others.length?`<div class="wr-years"><span>Or rewind to</span>${others.map(v=>`<button onclick="showWrappedYear(${v})">${v}</button>`).join('')}</div>`:''}</div>`);
+
+  if(!wrapStill()) add('leader',3000,'',`<div class="wr-leader"><i></i><u></u><b>3</b><b>2</b><b>1</b></div>`);
+
+  // Every film you watched, the grid sized so they all fit on the stage at once
+  const wall=s.films.slice(0,WRAP_WALL_MAX), cols=Math.max(3,Math.ceil(Math.sqrt(wall.length*.86)));
+  const diff=y.viewings-s.prevN, dayN=(y.minutes/1440).toFixed(1);
+  const vol=[s.hours?`That’s ${s.hoursPartial?'at least ':''}<b>${n(s.hours,'hour')}</b>${y.minutes>=2880?`, or ${dayN} days without sleep`:''}.`:'',
+    s.prevN?(diff?`<b>${Math.abs(diff)} ${diff>0?'more':'fewer'}</b> than`:'Exactly level with')+` ${s.year-1}${s.running?' by the same date':''}.`:'',
+    s.again?`<b>${esc(s.again.name)}</b> got ${s.again.count===2?'two showings':s.again.count+' showings'}.`:''].filter(Boolean);
+  add('volume',9000,`${V('You','They')} pressed play ${n(y.viewings,'time')}. ${wrPlain(vol.join(' '))}`,
+    `<div class="wr-wall" style="--c:${cols}">${wall.map((f,i)=>wrPoster(f,cols>5?'w92':'w185',`animation-delay:${(.2+i/wall.length*2.6).toFixed(2)}s`)).join('')}</div>
+     <div class="wr-pad wr-over"><div class="wr-v">${esc(V('You',name))} pressed play</div>
+      <div class="wr-t wr-ac" style="font-size:${String(y.viewings).length>3?38:50}cqw;line-height:.82">${count(y.viewings)}</div>
+      <div class="wr-t" style="font-size:12cqw">time${y.viewings!==1?'s':''}</div><p>${vol.join(' ')}</p></div>`);
+
+  // The year as twelve strips of days, lighting up in order
+  const dow=dowClaim(y.byDow), run=new Set();
+  if(y.streak>2) for(let i=0;i<y.streak;i++) run.add(dayNum(y.streakEnd)-i);
+  const rh=[`<b>${MONTHS_LONG[y.peakMonth]}</b> was the busiest month, with ${y.peakCount}.`,
+    dow&&dow.clear&&dow.n>=WRAP_DOW_MIN?`<b>${DOW_LONG[dow.i]}</b> was film night, with ${n(dow.n,'viewing')}.`:'',
+    y.streak>2?`${Your} longest run was <b class="wr-run">${y.streak} days straight</b>.`:''].filter(Boolean).join(' ');
+  const jan1=dayNum(s.year+'-01-01'), cal=MONTHS.map((m,mi)=>{
+    const len=new Date(Date.UTC(s.year,mi+1,0)).getUTCDate();
+    return `<div class="wr-mo"><small>${m[0]}</small>${Array.from({length:31},(_,d)=>{
+      if(d>=len) return '<i style="visibility:hidden"></i>';
+      const date=`${s.year}-${String(mi+1).padStart(2,'0')}-${String(d+1).padStart(2,'0')}`, c=s.days[date]||0, k=dayNum(date);
+      return `<i class="${c?c>1?'on two':'on':''}${run.has(k)?' run':''}"${c?` style="animation-delay:${(.4+(k-jan1)/366*3).toFixed(2)}s"`:''}></i>`;
+    }).join('')}</div>`; }).join('');
+  add('rhythm',9500,`There was a film on ${n(y.activeDays,'day')}. ${wrPlain(rh)}`,
+    `<div class="wr-pad" style="justify-content:center"><div class="wr-t wr-ac" style="font-size:44cqw;line-height:.8">${count(y.activeDays)}</div>
+      <div class="wr-t" style="font-size:11cqw;margin-top:1cqh">day${y.activeDays!==1?'s':''} had a film in ${y.activeDays!==1?'them':'it'}</div>
+      <div class="wr-cal">${cal}</div>
+      <div class="wr-key"><i class="on"></i>one film<i class="on two"></i>two or more${run.size?'<i class="on run"></i>longest run':''}</div><p>${rh}</p></div>`);
+
+  if(s.genres.length>=2){
+    const g=s.genres.slice(0,5), tot=g.reduce((a,x)=>a+Math.max(.12,x.share/g[0].share),0);
+    add('genres',8000,`${Your} top genres: ${g.map(x=>`${x.key}, ${Math.round(x.share*100)}%`).join('; ')} of viewings.`,
+      `<div class="wr-bands">${g.map((x,i)=>{ const h=Math.max(.12,x.share/g[0].share)/tot*84;
+        return `<div style="flex:${h.toFixed(2)} 1 0;background:${WRAP_BANDS[i][0]};color:${WRAP_BANDS[i][1]};animation-delay:${(.15*i).toFixed(2)}s;${i?'':'padding-top:11cqh'}">
+          ${i?'':`<div class="wr-v">${V('Your','The')} year came in</div>`}<div class="wr-band"><span class="wr-t" style="font-size:min(${(h*.86).toFixed(1)}cqh,${(74/(x.key.length*.4)).toFixed(1)}cqw)">${esc(x.key)}</span><span class="wr-t" style="font-size:min(${(h*.6).toFixed(1)}cqh,9cqw)">${Math.round(x.share*100)}%</span></div></div>`; }).join('')}
+        <small style="background:${WRAP_BANDS[g.length-1][0]};color:${WRAP_BANDS[g.length-1][1]}">Share of viewings. A film can have several.</small></div>`,
+      ['#fff6e5',WRAP_BANDS[g.length-1][1]]);
+  }
+
+  if(s.acts.length>=2){
+    const word=['','','two','three','four'][s.acts.length];
+    add('acts',9500,`${V('Your','The')} year in ${word} acts, and what each leaned into. ${s.acts.map((a,i)=>`Act ${i+1}, ${wrQuarter(a.q)}: ${a.genre}${a.best?`, best film ${a.best.name}`:''}.`).join(' ')}`,
+      `<div class="wr-acts">${s.acts.map((a,i)=>`<div style="background:${WRAP_ACTS[a.q][0]};color:${WRAP_ACTS[a.q][1]};animation-delay:${(i*.9).toFixed(1)}s;${i?'':'flex-grow:1.35;padding-top:9cqh'}"><div>
+          ${i?'':`<div class="wr-v" style="margin-bottom:1.4cqh">${V('Your','The')} year in ${word} acts,<br/>and what each leaned into</div>`}
+          <small>Act ${WRAP_ROMAN[i]} · ${wrQuarter(a.q)} · ${n(a.n,'viewing')}</small>
+          <div class="wr-t" style="font-size:min(9.5cqh,${(62/(a.genre.length*.4)).toFixed(1)}cqw)">${esc(a.genre)}</div>
+          ${a.best?`<small class="wr-best"><span>Best of them: ${esc(a.best.name)}</span> ${starsText(a.best.rating)}</small>`:''}</div>${a.best?wrPoster(a.best,'w185','height:15cqh'):''}</div>`).join('')}</div>`,
+      [WRAP_ACTS[s.acts[0].q][1],WRAP_ACTS[s.acts[s.acts.length-1].q][1]]);
+  }
+
+  if(s.directors.length){
+    const d=s.directors, top=d[0];
+    // Only a question with one right answer is asked
+    if(d.length>=3&&d[0].viewings>d[1].viewings){
+      const opts=[...d].sort((a,b)=>a.name.localeCompare(b.name));
+      add('guess',0,`Quiz. Which director did ${V('you',name)} watch most in ${s.year}? Pick one.`,
+        `<div class="wr-pad" style="justify-content:center"><div class="wr-v">Before the reveal</div>${big(`Who did ${V('you',svgTrunc(name,14))}`,86,24)}${big('watch most?',86,24)}
+          <div class="wr-opts">${opts.map(o=>`<button onclick="guessWrapped(${d.indexOf(o)})">${esc(o.name)}</button>`).join('')}</div></div>`);
+    }
+    add('directors',d.length>1&&!wrapStill()?6000+d.length*1500:8000,`${Your} most-watched directors: ${d.map(x=>`${x.name}, ${n(x.films,'film')}`).join('; ')}.`,()=>{
+      const g=_wrap&&_wrap.guess, t0=wrapStill()||d.length<2?0:d.length*1.5+.6, at=x=>`animation-delay:${(t0+x).toFixed(1)}s`;
+      const svg=buildInlineSVG(d.map(x=>({name:x.name,img:x.face?posterURL(x.face.poster,'w342'):''})),`Directors of ${s.year}`,x=>n(d.find(t=>t.name===x.name).films,'film'),'0').replace('viewBox="0 0 820 440"','viewBox="88 0 612 440"');
+      return `<div class="wr-pad" style="justify-content:center"><div class="wr-v" style="${at(0)}">${g==null?'Set in stone':g===0?'You called it':`You said ${esc(d[g].name)}. The diary says`}</div>
+        <div style="${at(.2)}">${big(top.name,88,19)}</div>
+        <div class="wr-mtn"><div id="wr-cam">${svg}</div></div>
+        <div style="${at(.6)}">${d.map((x,i)=>`<div class="wr-row"><b>${i+1}</b><span>${esc(x.name)}<small>${esc(x.titles.slice(0,3).join(', '))}${x.titles.length>3?` and ${x.titles.length-3} more`:''}</small></span><em>${x.films}</em></div>`).join('')}</div></div>`; });
+  }
+
+  if(s.actors.length){
+    const a=s.actors[0], strip=a.list.slice(0,12), words=a.name.split(' '), longest=words.reduce((m,w)=>w.length>m.length?w:m,'');
+    add('actors',8500,`Top billing: ${a.name}, in ${n(a.films,'film')}. ${s.actors.slice(1,5).map(x=>`${x.name}, ${x.films}`).join('; ')}.`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">Top billing goes to</div>
+        ${words.length>2||a.name.length>12?`<div class="wr-t" style="${wrFit(longest.length>words.slice(0,-1).join(' ').length?longest:words.slice(0,-1).join(' '),86,34)};line-height:.86">${esc(words.slice(0,-1).join(' '))}<br/>${esc(words[words.length-1])}</div>`:big(a.name,86,34)}
+        <div class="wr-strip"><div class="${strip.length>4?'go':''}" style="--n:${strip.length}">${strip.map(f=>wrPoster(f,'w185')).join('')}</div></div>
+        <div class="wr-t wr-ac" style="font-size:12cqw">${n(a.films,'film')}</div>
+        ${s.actors.length>1?`<p>Also starring ${s.actors.slice(1,5).map(x=>`<b>${esc(x.name)}</b> (${x.films})`).join(', ')}.</p>`:''}</div>`);
+  }
+
+  if(s.oldest&&s.year-s.oldest.year>=10){
+    const o=s.oldest, first=Math.floor(o.year/10)*10, decs=[];
+    for(let d=first;d<=s.year;d+=10) decs.push([d,s.byDecade[d]||0]);
+    const max=Math.max(...decs.map(d=>d[1]));
+    add('time',9000,`${V('You','They')} went back to ${o.year}, for ${o.name}.`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">${V('You','They')} went back as far as</div>
+        <div class="wr-t" style="font-size:58cqw;line-height:.8;margin-left:-1cqw">${count(o.year,s.year)}</div>
+        <div class="wr-old">${posterURL(o.poster)?wrPoster(o,'w185'):''}<div><div class="wr-t" style="font-size:${Math.max(6.5,Math.min(11,52/(Math.min(24,o.name.length)*.4))).toFixed(1)}cqw">${esc(svgTrunc(o.name,48))}</div><p>${n(s.year-o.year,'year')} old when ${V('you','they')} got to it.</p></div></div>
+        <div class="wr-dec">${decs.map(([d,c])=>`<div><em>${c||''}</em><i style="height:${c?Math.max(3,c/max*100).toFixed(0):0}%"></i></div>`).join('')}</div>
+        <div class="wr-decx"><span>${first}s</span><span>${Math.floor(s.year/10)*10}s</span></div></div>`);
+
+    // The year half of them are older than. Guess it first; the decades just went past.
+    const mid=(first+s.year)>>1, prev=(s.past.list[1]&&s.past.list[1].year===s.year-1)?s.past.list[1].age:null;
+    const aged=prev==null?'':s.age===prev?`The same as last year. ${V('You haven’t','They haven’t')} aged a day.`:`Last year it was ${prev}. ${V('You','They')} ${s.age>prev?`aged ${n(s.age-prev,'year')}`:`got ${n(prev-s.age,'year')} younger`} in one.`;
+    add('age',0,()=>_wrap&&_wrap.ageGuess!=null?`The middle year is ${s.midYear}. ${V('Your','Their')} film age is ${s.age}. ${aged}`:`Line up every film ${V('you','they')} watched by the year it was made. Guess the one in the middle.`,()=>{
+      const g=_wrap?_wrap.ageGuess:null, off=g==null?0:g-s.midYear;
+      return g==null?`<div class="wr-pad" style="justify-content:center"><div class="wr-v">Line up all ${s.films.length} films by the year they were made</div>${big('What year is',86,26)}${big('in the middle?',86,26)}
+        <div class="wr-guess"><output id="wr-year" class="wr-t" for="wr-range">${mid}</output><input id="wr-range" type="range" min="${first}" max="${s.year}" value="${mid}" aria-label="Your guess" oninput="document.getElementById('wr-year').textContent=this.value"/><div class="wr-decx"><span>${first}</span><span>${s.year}</span></div></div>
+        <div class="wr-pills"><button class="wr-pill go" onclick="lockWrappedAge()">Lock it in</button></div></div>`
+      :`<div class="wr-pad" style="justify-content:center"><div class="wr-v">The middle film was made in</div><div class="wr-t" style="font-size:44cqw;line-height:.84">${count(s.midYear,g)}</div>
+        <p style="margin-top:0">You said ${g}. ${off?`That’s ${n(Math.abs(off),'year')} too ${off<0?'early':'late'}.`:'Spot on.'}</p>
+        <div class="wr-aged"><div class="wr-v">${V('Your','Their')} film age is</div><div class="wr-t" style="font-size:52cqw;line-height:.82">${count(s.age,18)}</div>
+        <p>The age now of someone who was 18 when that film came out. ${aged}</p></div></div>`; });
+  }
+
+  if(s.records.length) add('records',11000,`For the record. ${s.records.map(r=>`${r.label}: ${r.film.name}, ${r.fact}.`).join(' ')}`,
+    `<div class="wr-pad" style="justify-content:center"><div class="wr-v">Let the record show</div>
+      <div class="wr-recs">${s.records.map((r,i)=>`<div style="animation-delay:${(.2+i*.35).toFixed(2)}s">${wrPoster(r.film,'w154')}<span><small>${r.label}</small><b class="wr-t">${esc(svgTrunc(r.film.name,44))}</b><em>${r.fact}</em></span></div>`).join('')}</div></div>`);
+
+  if(y.ratedCount>=WRAP_MIN){
+    const pk=y.ratingHist.indexOf(Math.max(...y.ratingHist)), max=y.ratingHist[pk], five=y.ratingHist[9], low=y.ratingHist.slice(0,4).reduce((a,b)=>a+b,0);
+    const txt=[five?`<b>${n(five,'perfect score')}</b>.`:'No perfect scores.',low?`<b>${n(low,'rating')}</b> of two stars or less.`:'Nothing at two stars or below.'].join(' ');
+    add('ratings',7500,`${Your} average rating was ${y.avgRating.toFixed(1)} stars. ${wrPlain(txt)}`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">The critic in ${V('you',esc(name))} gave an average of</div>
+        <div class="wr-t wr-ac" style="font-size:62cqw;line-height:.8">${y.avgRating.toFixed(1)}</div>
+        <div class="wr-hist">${y.ratingHist.map((c,i)=>`<div class="${i===pk?'pk':''}"><em>${c||''}</em><i style="height:${c?Math.max(2,c/max*100).toFixed(0):0}%;animation-delay:${(.3+i*.07).toFixed(2)}s"></i><small>${i%2?(i+1)/2:i?'':'½'}</small></div>`).join('')}</div>
+        <p>${txt}</p></div>`);
+  }
+
+  // "Loved" only where the number says so: a 3.7 from the crowd isn't a pan, nor a 2.8 a rave
+  const up=s.takes.up, down=s.takes.down;
+  const vs=[up&&[up.rating>=4&&up.crowd<3?V('You loved it. They didn’t.',`${name} loved it. The crowd didn’t.`):V('You',name)+' liked it more than most',up],
+    down&&[down.crowd>=3.5&&down.rating<=2.5?V('They loved it. You didn’t.',`The crowd loved it. ${name} didn’t.`):V('You',name)+' liked it less than most',down]].filter(Boolean);
+  if(vs.length) add('verdicts',8500,vs.map(([h,t])=>`${h} ${t.name}: ${V('you','they')} gave ${t.rating}, the crowd ${t.crowd.toFixed(1)}.`).join(' '),
+    `<div class="wr-vs">${vs.map(([h,t],i)=>`<div style="background:${i||t.diff<0?'#1d3557;color:#f4e9cd':'#f4e9cd;color:#1b1206'};animation-delay:${i*.8}s">
+      <div class="wr-v">${esc(h)}</div><div class="wr-take">${wrPoster(t.film,'w342')}<div>
+        <div class="wr-t" style="font-size:${Math.max(7,Math.min(13,48/(Math.min(20,Math.max(...t.name.split(' ').map(w=>w.length),t.name.length/2.4))*.4))).toFixed(1)}cqw">${esc(svgTrunc(t.name,46))}</div>
+        <div class="wr-duo"><span><small>${esc(V('You',svgTrunc(name,14)))}</small><b class="wr-t">${t.rating}</b></span><span style="opacity:.62"><small>Everyone</small><b class="wr-t">${t.crowd.toFixed(1)}</b></span></div></div></div></div>`).join('')}</div>`,
+    [up?'#1b1206':'#f4e9cd',down?'#f4e9cd':'#1b1206']);
+
+  if(s.cards.length) out.splice(out.findIndex(x=>x.id===(s.actors.length?'actors':'directors'))+1,0,{id:'cards',ms:11000,edge:[],
+    say:`${Your} trading cards. ${s.cards.map(c=>`${c.name}, ${n(c.films,'film')}${c.avg?`, ${c.avg.toFixed(1)} stars on average`:''}.`).join(' ')}`,
+    html:()=>`<div class="wr-pad" style="justify-content:center"><div class="wr-v">${V('Your','The')} ${s.year} trading cards</div>
+      <div class="wr-deck" style="--rows:${s.cards.length/2}">${s.cards.map((c,i)=>`<button class="wr-card" style="animation-delay:${(.2+i*.28).toFixed(2)}s;--foil:${WRAP_FOIL[c.rank]}" onclick="flipWrappedCard(this)" aria-label="${esc(`${c.name}. Turn the card over`)}"><span class="wr-face">${wrPoster(c.art,'w342')}<span class="wr-plate"><small>${c.job} · No. ${c.rank+1}</small><b class="wr-t"${c.name.length>17?` style="font-size:${(5.6*17/c.name.length).toFixed(1)}cqw"`:''}>${esc(c.name)}</b></span></span>
+        <span class="wr-face wr-back"><b class="wr-t">${esc(c.name)}</b><span>${[['Films',c.films],['Hours',c.hours||''],['Average',c.avg?c.avg.toFixed(1):'']].filter(r=>r[1]!=='').map(([l,v])=>`<span><small>${l}</small><em class="wr-t">${v}</em></span>`).join('')}</span>${c.best?`<small>Best: ${esc(svgTrunc(c.best.name,34))} ${starsText(c.best.rating)}</small>`:''}</span></button>`).join('')}</div>
+      <p style="text-align:center">Tap a card to turn it over.</p></div>`,hold:false});
+
+  if(s.words){
+    const w=s.words, f=w.fav[0], long=w.longest;
+    add('words',11000,`In your own words: ${n(w.list.length,'review')}, ${n(w.total,'word')}.${f?` Your word of the year was ${f.w}.`:''} The longest was on ${long.film.name}, ${n(long.n,'word')}.${w.lines[0]?` On ${w.lines[0].film.name}, you wrote: ${w.lines[0].text}`:''}`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">In your own words, all ${w.total.toLocaleString()} of them</div>
+        ${f?`<div class="wr-t wr-ac" style="${wrFit(f.w,88,46)};line-height:.9">${esc(f.w)}</div>
+        <p style="margin-top:.6cqh">Your word of the year: it’s in <b>${f.n}</b> of your ${n(w.list.length,'review')}.${w.fav.length>1?` You also leaned on ${dirsLabel(w.fav.slice(1).map(x=>`<b>${esc(x.w)}</b>`))}.`:''}</p>`
+        :`<div class="wr-t wr-ac" style="font-size:40cqw;line-height:.86">${count(w.list.length)}</div><div class="wr-t" style="font-size:14cqw">review${w.list.length!==1?'s':''}</div>`}
+        ${w.lines.length?`<blockquote class="wr-line" id="wr-line">${wrLine(w.lines[0])}</blockquote>${w.lines.length>1?'<div class="wr-pills" style="margin-top:1.6cqh"><button class="wr-pill" onclick="nextWrappedLine()">Read me another</button></div>':''}`:''}
+        <p>You had the most to say about <b>${esc(long.film.name)}</b>: ${n(long.n,'word')}.</p></div>`);
+  }
+  if(!s.from&&s.quiz.length) add('quiz',0,()=>wrQuizSay(s),()=>wrQuizHTML(s));
+
+  add('type',9500,`${V('Your','Their')} type: ${s.type.name}. ${s.type.line}`,
+    `<div class="wr-pad" style="justify-content:center"><div class="wr-v">${esc(V('You',name))} will be playing</div>
+      <div class="wr-ticket"><div class="wr-stub">Admit one<span>No. ${String(y.viewings).padStart(5,'0')}</span></div>
+        <div class="wr-t" style="${wrFit(s.type.name.slice(4),66,24)};color:#c22f17"><span style="font-size:8cqw;display:block;color:#1b1206">The</span>${esc(s.type.name.slice(4))}</div>
+        <p>${esc(s.type.line)}</p>
+        ${s.scales.map(([l,r,v],i)=>`<div class="wr-scale"><span>${l}</span><span>${r}</span><div><i style="left:${(v*100).toFixed(0)}%;animation-delay:${(.8+i*.25).toFixed(2)}s"></i></div></div>`).join('')}</div></div>`);
+
+  if(s.past.list.length>=2){
+    const p=s.past.list, sh=s.past.shift, moved=sh?`Since last year, <b>${esc(sh.genre)}</b> went from ${Math.round(sh.from*100)}% of ${your} viewings to ${Math.round(sh.to*100)}%.`:'';
+    add('then',10500,`Rewind. ${p.map(x=>`${x.year}: ${x.type}, ${n(x.viewings,'viewing')}${x.age!=null?`, film age ${x.age}`:''}.`).join(' ')} ${wrPlain(moved)}`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">Now rewind</div>${big(p.length===2?'Then and now':'You through the years',86,20)}
+        <div class="wr-past">${p.map((x,i)=>`<div class="${i?'':'now'}" style="animation-delay:${(.4+i*.6).toFixed(1)}s">${wrPoster(x.top,'w154')}<b class="wr-t">${x.year}</b><span><em class="wr-t">${esc(x.type)}</em><small>${n(x.viewings,'viewing')}${x.age!=null?` · film age ${x.age}`:''}${x.top?`<br/>${esc(x.top.name)}`:''}</small></span></div>`).join('')}</div>
+        ${moved?`<p>${moved}</p>`:''}</div>`);
+  }
+
+  if(s.from&&s.quiz.length) add('quiz',0,()=>wrQuizSay(s),()=>wrQuizHTML(s));
+  if(!s.from&&s.pool.length) add('bracket',0,'Pick your film of the year.',()=>wrappedBracketHTML(s));
+
+  const rep=s.films.filter(f=>f.count>1).slice(0,8), names=(t,l)=>l.length?`<h5>${t}</h5>${l.map(x=>`<div>${x}</div>`).join('')}`:'';
+  add('credits',Math.max(14000,Math.min(34000,7000+s.films.length*170)),`Credits: all ${n(s.films.length,'film')}, in order of appearance.`,()=>{
+    const crown=wrappedCrown(s);
+    return `<div class="wr-roll"><div>
+      <h5>${s.name?`A ${esc(s.name)} production`:'A Letterboxd diary production'}</h5><div class="wr-t" style="font-size:22cqw">${s.year}</div>
+      ${names('Directed by',s.directors.map(d=>esc(d.name)))}${names('Starring',s.actors.slice(0,6).map(a=>esc(a.name)))}
+      ${crown?names('Film of the year',[esc(crown.name)]):''}${names('Back by popular demand',rep.map(f=>esc(f.name)+(f.count>2?` (${f.count} showings)`:'')))}
+      <h5>In order of appearance</h5>${s.films.map(f=>`<p><small>${histDate(f.date)}</small><span>${esc(f.name)}</span></p>`).join('')}
+      <h5 style="text-transform:none;letter-spacing:0;font-size:14px;line-height:1.6">Any resemblance to a healthy sleep schedule<br/>is purely coincidental.</h5>
+      <div class="wr-t" style="font-size:20cqw;margin-top:10cqh">The end</div></div></div>`; });
+
+  if(s.from){
+    add('bye',0,`That was ${wrOwn(name)} ${s.year}. Compare it with yours.`,()=>{ const sc=wrQuizScore(s);
+      return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">That was ${esc(wrOwn(name))} year.${sc.asked?` You got ${sc.right} of ${sc.asked}.`:''}</div>${big('Now put yours',86,24)}${big('next to it',86,24)}
+        <p>See how well your taste lines up: what you both love, what you’d fight over, and what each of you should make the other watch.</p>
+        <p>${STATE._films?'It uses the diary you already have open.':'It takes your own Letterboxd export. Yours stays in this browser.'}</p>
+        <div class="wr-pills">${_wrap&&_wrap.preview?`<button class="wr-pill go" onclick="sendYoursBack(${s.year})">Back to sending it</button>`:`<button class="wr-pill go" onclick="compareWithFriend()">Compare with ${esc(svgTrunc(name,16))}</button><button class="wr-pill" onclick="closeWrapped()">Not now</button>`}</div></div>`; });
+    return out;
+  }
+  add('end',0,`That’s a wrap on ${s.year}. Save or share your card.`,wrCardsScene(s,'<button class="wr-pill" onclick="stepWrapped(1)">Send to a friend</button><button class="wr-pill" onclick="wrappedToHistory()">Full stats</button>'));
+  add('send',0,'Send your year to a friend as a link.',
+    `<div class="wr-pad" style="justify-content:center"><div class="wr-v">One more thing</div>${big('Make a friend',86,24)}${big('watch it',86,24)}
+      <p>Send a link and they get your year as a film, with a quiz on how well they know your taste. Then they can put their own year next to it.</p>
+      <div class="wr-pills">${typeof navigator.share==='function'?'<button class="wr-pill go" onclick="sendWrapped()">Send the link</button><button class="wr-pill" onclick="copyWrapped()">Copy it</button>':'<button class="wr-pill go" onclick="copyWrapped()">Copy the link</button>'}<button class="wr-pill" onclick="previewWrapped()">See what they see</button></div>
+      <p style="font-size:14px;margin-top:3.4cqh"><b>What’s in it:</b> ${s.name?'your name, ':''}your ${s.year} diary and your star ratings, packed into the link itself. Your reviews are not. Anyone who has the link can open it.</p></div>`);
+  return out;
+}
+// The share cards: a tab for each design, the picture, and what to do with it
+function wrCardsScene(s,more){
+  const can=wrapCanShare(), tabs=wrCardsFor(s);
+  return `<div class="wr-pad" style="justify-content:center;align-items:center">${tabs.length>1?`<div class="wr-tabs" role="group" aria-label="Card design">${tabs.map(([k,l],i)=>`<button aria-pressed="${!i}" data-k="${k}" onclick="showWrappedCard('${k}')">${l}</button>`).join('')}</div>`:''}
+      <canvas id="wr-card" width="1080" height="1920" role="img" aria-label="Preview of the share card"></canvas>
+      <div class="wr-pills" style="justify-content:center;margin-top:2cqh">${can?'<button class="wr-pill go" onclick="shareWrappedCard()">Share</button>':''}<button class="wr-pill${can?'':' go'}" onclick="downloadWrappedCard()">Save image</button>${more}</div></div>`;
+}
+const WRAP_FOIL=['#f3c14b','#cfd3da','#cd8a4e'];   // gold, silver, bronze
+
+// ── Quizzes ──────────────────────────────────────────────────────────────────
+// Answered one round at a time inside one scene; _wrap.quiz holds where you are.
+function wrQuizState(){ return _wrap?(_wrap.quiz||(_wrap.quiz={at:0,pick:null,right:0})):{at:0,pick:null,right:0}; }
+// A friend's quiz counts the director question from earlier as well
+function wrQuizScore(s){
+  const q=wrQuizState(), g=s.from&&_wrap?_wrap.guess:null, done=q.at+(q.pick!=null?1:0);
+  return {right:q.right+(g===0?1:0),asked:done+(g!=null?1:0)};
+}
+function wrQuizSay(s){
+  const q=wrQuizState(), r=s.quiz[q.at];
+  if(!r){ const c=wrQuizScore(s); return `You got ${c.right} of ${c.asked}.`; }
+  return q.pick==null?`${r.quote?r.quote+' ':r.show?r.film.name+'. ':''}${r.ask}`:`${q.pick===r.right?'Right':'No'}. ${r.film.name}${r.show?`, ${r.opts[r.right]}`:''}.`;
+}
+function wrQuizHTML(s){
+  const q=wrQuizState(), r=s.quiz[q.at], N=s.quiz.length, name=s.name||'your friend';
+  if(!r){
+    const c=wrQuizScore(s), p=c.right/c.asked;
+    const line=s.from?(p===1?`You could log films for ${name} and nobody would notice.`:p>=.6?`You know ${name} pretty well.`:p>=.3?`You two should go to the movies more.`:`Have you met ${name}?`)
+      :(p===1?'You remember every word.':p>=.6?'You mostly remember what you said.':p>0?'You stand by it, whatever it was.':'You said it. You just don’t remember it.');
+    return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">You got</div><div class="wr-t wr-ac" style="${wrFit(`${c.right} of ${c.asked}`,92,52)};line-height:.9">${c.right} of ${c.asked}</div>
+      <p style="font-size:clamp(17px,5cqw,22px)">${esc(line)}</p><div class="wr-pills"><button class="wr-pill go" onclick="stepWrapped(1)">Keep rolling</button></div></div>`;
+  }
+  const done=q.pick!=null;
+  return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">${s.from?`How well do you know ${esc(name)}? Question`:'Who said it? You did. Line'} ${q.at+1} of ${N}</div>
+    ${r.quote?`<blockquote class="wr-line"${r.quote.length>110?' style="font-size:16px"':''}>“${esc(r.quote)}”</blockquote>`:''}
+    ${r.show||done?`<div class="wr-asked">${wrPoster(r.film,'w185')}<div class="wr-t">${esc(svgTrunc(r.film.name,50))}</div></div>`:''}
+    <p class="wr-ask">${done?(q.pick===r.right?'Got it.':r.show?`No. It was ${r.opts[r.right]}.`:'Not that one.'):esc(r.ask)}</p>
+    <div class="wr-opts${r.show?' two':''}">${r.opts.map((o,i)=>`<button${done?' disabled':''} class="${done?(i===r.right?'yes':i===q.pick?'no':'dim'):''}" onclick="answerWrapped(${i})">${esc(svgTrunc(o,46))}</button>`).join('')}</div>
+    ${done?`<div class="wr-pills" style="margin-top:2.2cqh"><button class="wr-pill go" onclick="nextWrappedRound()">${q.at===N-1?'See how you did':'Next one'}</button></div>`:''}</div>`;
+}
+function answerWrapped(i){
+  const q=wrQuizState(), r=_wrap.s.quiz[q.at];
+  if(!r||q.pick!=null) return;
+  q.pick=i; if(i===r.right) q.right++;
+  paintWrapped(); focusWrapped('.wr-pill');
+}
+function nextWrappedRound(){ const q=wrQuizState(); q.at++; q.pick=null; paintWrapped(); focusWrapped('button'); }
+function focusWrapped(sel){ const el=document.querySelector('#wr-slide '+sel); if(el) el.focus({preventScroll:true}); }
+function lockWrappedAge(){ _wrap.ageGuess=+document.getElementById('wr-range').value; paintWrapped(); keepWrappedFocus(); }
+function wrLine(r){ return `“${esc(r.text)}”<cite>on ${esc(r.film.name)}</cite>`; }
+function nextWrappedLine(){
+  const l=_wrap.s.words.lines;
+  _wrap.line=((_wrap.line||0)+1)%l.length; holdWrapped();
+  document.getElementById('wr-line').innerHTML=wrLine(l[_wrap.line]);
+  document.getElementById('wr-say').textContent=`On ${l[_wrap.line].film.name}: ${l[_wrap.line].text}`;
+}
+function flipWrappedCard(b){ holdWrapped(); b.classList.toggle('over'); }
+function wrQuarter(q){ return `${MONTHS[q*3]}–${MONTHS[q*3+2]}`; }
+function wrPlain(html){ return html.replace(/<[^>]+>/g,''); }
+function wrapStill(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+
+// ── Film of the year ─────────────────────────────────────────────────────────
+// A knockout between the year's highest-rated first watches. Seeded one against
+// last, so the two the ratings favour can only meet in the final.
+function wrappedBracketHTML(s){
+  const crown=wrappedCrown(s), b=_wrap&&_wrap.bracket;
+  if(crown&&!b) return `<div class="wr-pad" style="justify-content:center;align-items:center;text-align:center"><div class="wr-v">Your film of the year</div>
+    ${wrPoster(crown,'w500','height:52cqh;margin:2cqh 0;box-shadow:0 0 14cqw #f3a71255')}
+    <div class="wr-t" style="font-size:${Math.max(8,Math.min(17,84/(crown.name.length*.4))).toFixed(1)}cqw">${esc(crown.name)}</div>
+    <div class="wr-pills"><button class="wr-pill go" onclick="stepWrapped(1)">Roll credits</button><button class="wr-pill" onclick="replayWrapped()">Vote again</button></div></div>`;
+  const st=b||startWrappedBracket(s), left=st.round.length;
+  const pair=[st.round[st.at],st.round[st.at+1]], name=left===2?'The final':left===4?'Semi-final':'Quarter-final';
+  return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">${name}${left>2?` ${st.at/2+1} of ${left/2}`:''}</div>${left===2?'<div class="wr-t" style="font-size:15cqw">Film of the year</div>':'<div class="wr-t" style="font-size:15cqw">Which one stays?</div>'}
+    <div class="wr-duel">${pair.map((f,i)=>`<button onclick="pickWrapped(${i})" aria-label="${esc(f.name)}">${wrPoster(f,'w342')}<span>${esc(svgTrunc(f.name,44))}</span><small>${starsText(f.rating)}</small></button>`).join('')}</div>
+    <p>Your highest-rated first watches of ${s.year}. Tap the one you’d keep.</p></div>`;
+}
+function startWrappedBracket(s){
+  const p=s.pool, order=p.length===8?[0,7,3,4,1,6,2,5]:p.length===4?[0,3,1,2]:[0,1];
+  const b={round:order.map(i=>p[i]),next:[],at:0};
+  if(_wrap) _wrap.bracket=b;
+  return b;
+}
+function pickWrapped(i){
+  const b=_wrap&&_wrap.bracket;
+  if(!b) return;
+  b.next.push(b.round[b.at+i]); b.at+=2;
+  if(b.at>=b.round.length){ b.round=b.next; b.next=[]; b.at=0; }
+  if(b.round.length===1){
+    (STATE._crowns||(STATE._crowns={}))[_wrap.s.year]=b.round[0].key;
+    _wrap.bracket=null; schedulePersist();
+  }
+  paintWrapped(); focusWrapped('button');
+}
+function replayWrapped(){ startWrappedBracket(_wrap.s); paintWrapped(); keepWrappedFocus(); }
+function guessWrapped(i){ _wrap.guess=i; stepWrapped(1); }
+
+// ── Running the film ─────────────────────────────────────────────────────────
 let _wrap=null;
-function openWrapped(year){
-  if(!showWrappedYear(year||wrappedDefaultYear())) return;
+function openWrapped(year,lib){ showWrappedStory(wrappedStats(year||wrappedDefaultYear(),lib)); }
+function showWrappedStory(s){
+  if(!startWrapped(s)) return;
+  if(document.getElementById('wrapped').classList.contains('open')) return;   // one story leading into the next
   document.body.style.overflow='hidden';
   openModalEl('wrapped');
 }
-function showWrappedYear(year){
-  const s=wrappedStats(year);
+function showWrappedYear(year){ return startWrapped(wrappedStats(year)); }
+function startWrapped(s){
   if(!s) return false;
-  _wrap={s,slides:wrappedSlides(s),i:0,paused:false};
-  // The posters come near the end; asked for now, they're in the cache by then
-  _wrap.posters=s.top4.map(f=>{ const im=new Image(), u=posterURL(f.poster,'w185'); if(u) im.src=u; return im; });
+  _wrap={s,slides:s.duo?duoSlides(s):wrappedSlides(s),i:0,paused:false,guess:null,ageGuess:null,quiz:null,bracket:null,card:wrCardsFor(s)[0][0],art:null};
+  // Asked for now, the pictures are in the cache by the time their scene comes up
+  const ask=(f,size)=>{ const im=new Image(), u=f?posterURL(f.poster,size):''; if(u) im.src=u; return im; };
+  _wrap.warm=[...s.films.slice(0,WRAP_WALL_MAX).map(f=>ask(f,'w92')),...(s.pool||[]).map(f=>ask(f,'w342')),...s.directors.map(d=>ask(d.face,'w342')),...(s.cards||[]).map(c=>ask(c.art,'w342'))];
   paintWrapped();
   keepWrappedFocus();   // the year button that was pressed went with the old slide
   return true;
@@ -7717,43 +8421,80 @@ function closeWrapped(){
   if(!_wrap) return;
   _wrap=null; document.body.style.overflow='';
   document.getElementById('wr-bars').innerHTML='';   // no bar left running to advance a closed story
+  document.getElementById('wr-slide').innerHTML='';
   closeModalEl('wrapped');
 }
 function paintWrapped(){
   const {s,slides,i,paused}=_wrap, sl=slides[i], $=id=>document.getElementById(id);
-  const [bg,ac]=WRAP_COLORS[sl.id], stage=$('wr-stage');
-  stage.style.setProperty('--wr-bg',bg); stage.style.setProperty('--wr-ac',ac);
+  const [bg,ink,ac]=WRAP_COLORS[sl.id], stage=$('wr-stage');
+  for(const [k,v] of [['--wr-bg',bg],['--wr-ink',ink],['--wr-ac',ac],['--wr-ms',sl.ms+'ms'],['--wr-top',sl.edge[0]||ink],['--wr-foot',sl.edge[1]||ink]]) stage.style.setProperty(k,v);
   $('wr-bars').innerHTML=slides.map((x,j)=>`<span class="wr-bar ${j<i?'done':j===i?(sl.hold?'hold':'on'):''}"><i></i></span>`).join('');
-  $('wr-label').textContent=`${s.year} Wrapped`;
-  $('wr-slide').innerHTML=`<div class="wr-in">${sl.html}</div>`; $('wr-slide').scrollTop=0;
-  $('wr-count').textContent=`${i+1} / ${slides.length}`;
+  $('wr-label').textContent=sl.id==='intro'||sl.id==='leader'?'':s.duo?`${s.me} & ${s.them}`:`${s.from?wrOwn(s.name||'Your friend')+' ':''}${s.year} Wrapped`;
+  $('wr-slide').innerHTML=`<div class="wr-in wr-s-${sl.id}">${sl.html()}</div>`; $('wr-slide').scrollTop=0;
+  $('wr-say').textContent=typeof sl.say==='function'?sl.say():sl.say;
   $('wr-prev').disabled=i===0; $('wr-next').disabled=i===slides.length-1;
   stage.classList.toggle('paused',paused);
-  const p=$('wr-pause'); p.textContent=paused?'▶':'❚❚'; p.setAttribute('aria-label',paused?'Play':'Pause');
+  paintWrappedPause();
+  if(sl.id==='directors') runWrappedCamera(s.directors.length);
+  if($('wr-card')) showWrappedCard(_wrap.card);
+  if(sl.id==='send') _wrap.link=wrappedLink(s).then(u=>_wrap&&_wrap.s===s?(_wrap.url=u):u);   // ready before the tap: phones only open the share sheet straight from one
+}
+function paintWrappedPause(){
+  const p=document.getElementById('wr-pause'), on=_wrap.paused;
+  p.textContent=on?'▶':'❚❚'; p.setAttribute('aria-label',on?'Play':'Pause');
+  p.disabled=!!_wrap.slides[_wrap.i].hold;   // nothing to pause where the scene waits for you
 }
 function stepWrapped(d){
   if(!_wrap) return;
-  const i=Math.max(0,Math.min(_wrap.slides.length-1,_wrap.i+d));
+  let i=_wrap.i+d;
+  if(d<0&&_wrap.slides[i]&&_wrap.slides[i].id==='leader') i--;   // going back past the countdown, not into it
+  i=Math.max(0,Math.min(_wrap.slides.length-1,i));
   if(i===_wrap.i) return;
   _wrap.i=i; paintWrapped();
   keepWrappedFocus();
 }
+// Pause freezes the picture as well as the clock. A scene opened while paused
+// still plays its entrance — it just doesn't move on.
 function toggleWrappedPause(){
   _wrap.paused=!_wrap.paused;
-  const p=document.getElementById('wr-pause');
-  document.getElementById('wr-stage').classList.toggle('paused',_wrap.paused);
-  p.textContent=_wrap.paused?'▶':'❚❚'; p.setAttribute('aria-label',_wrap.paused?'Play':'Pause');
+  const stage=document.getElementById('wr-stage');
+  stage.classList.toggle('paused',_wrap.paused);
+  if(stage.getAnimations) for(const a of stage.getAnimations({subtree:true})){
+    if(_wrap.paused){ if(a.playState==='running') a.pause(); }
+    else if(a.playState==='paused') a.play();
+  }
+  paintWrappedPause();
+}
+// Stop the clock without freezing the picture, for when you've started playing with it
+function holdWrapped(){
+  if(_wrap.paused||_wrap.slides[_wrap.i].hold) return;
+  _wrap.paused=true; document.getElementById('wr-stage').classList.add('paused'); paintWrappedPause();
+  const bar=document.querySelector('.wr-bar.on i');   // once resumed by hand, an animation no longer listens to the stylesheet
+  if(bar&&bar.getAnimations) for(const a of bar.getAnimations()) a.pause();
 }
 // Left third goes back, the rest goes on, as every story viewer does
 function wrappedTap(e){
-  if(e.target.closest('button')) return;
+  if(e.target.closest('button,canvas,.wr-guess')) return;
   const r=document.getElementById('wr-stage').getBoundingClientRect();
   stepWrapped(e.clientX-r.left<r.width/3?-1:1);
 }
 document.addEventListener('keydown',e=>{
-  if(!_wrap||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')) return;
+  if(!_wrap||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')||(e.target&&e.target.type==='range')) return;
   e.preventDefault(); stepWrapped(e.key==='ArrowRight'?1:-1);
 });
+// The mountain, one face at a time from fourth to first, then the whole of it.
+// Focus points are the carved niches, in the scene's crop of the artwork.
+function runWrappedCamera(n){
+  const cam=document.getElementById('wr-cam');
+  if(!cam||!cam.animate||wrapStill()||n<2) return;
+  // Centred on each face, but never so far that the picture's own edge comes into view
+  const Z=2.5, pan=v=>Math.max(100-100*Z,Math.min(0,50-Z*v)).toFixed(1);
+  const at=NICHES.slice(0,n).map(p=>`translate(${pan((p.cx-88)/6.12)}%,${pan(p.cy/4.4)}%) scale(${Z})`);
+  const total=n*1500+1300, frames=[];
+  for(let k=n-1,t=0;k>=0;k--,t+=1500) frames.push({transform:at[k],offset:t/total,easing:'linear'},{transform:at[k],offset:(t+950)/total,easing:'cubic-bezier(.6,0,.2,1)'});
+  frames.push({transform:'none',offset:1});
+  cam.animate(frames,{duration:total,fill:'backwards'});
+}
 function wrappedToHistory(){
   const y=_wrap.s.year;
   closeWrapped(); switchCat('history');
@@ -7768,43 +8509,432 @@ function paintWrappedButton(){
   b.textContent=`✨ ${y||''} Wrapped`;
 }
 
-// 1080×1920, the story shape
-function buildWrappedCardSVG(s,posters){
-  posters=posters||[];
-  const W=1080,H=1920,un=STATE.userName,serif='font-family="Georgia,serif"';
-  const t=(x,y,txt,size,fill,extra)=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" ${serif} ${extra||''}>${esc(txt)}</text>`;
-  const mid='text-anchor="middle"', bold='font-weight="bold"';
-  // A name can be 40 characters; past what fits the card, the line is set smaller
-  const head=(un?un+"'s ":'MY ').toUpperCase()+'YEAR IN FILM', fit=Math.min(1,36/head.length);
-  const stats=[[String(s.y.viewings),'VIEWINGS'],[s.hours?s.hours.toLocaleString():'—','HOURS'],[s.y.avgRating!=null?'★ '+s.y.avgRating.toFixed(1):'—','AVERAGE']];
-  const list=(x,y,title,items)=>items.length?t(x,y,title,20,'#e6c65c','letter-spacing="4"')+items.slice(0,4).map((v,i)=>t(x,y+52+i*46,svgTrunc(v,24),31,'#f7f0e2',i?'':bold)).join(''):'';
-  const films=s.top4.map((f,i)=>{
-    const x=96+i*228;
-    return (posters[i]?`<image href="${posters[i]}" x="${x}" y="610" width="204" height="306" preserveAspectRatio="xMidYMid slice"/>`
-      :`<rect x="${x}" y="610" width="204" height="306" rx="6" fill="#221a3a"/>${t(x+102,790,(f.name.replace(/^(the|a|an)\s+/i,'')[0]||'').toUpperCase(),90,'#4c4070',mid)}`)
-      +t(x+102,952,svgTrunc(f.name,17),21,'#f7f0e2',mid)+t(x+102,982,starsText(f.rating),21,'#e6c65c',mid);
-  }).join('');
-  return shareCardFrame(W,H,`<rect x="25" y="25" width="${W-50}" height="${H-50}" rx="27" fill="#1a1230"/>
-    ${t(W/2,150,head,+(26*fit).toFixed(1),'#cfc4e6',mid+` letter-spacing="${(8*fit).toFixed(1)}"`)}
-    ${t(W/2,330,String(s.year),190,'#e6c65c',mid+' '+bold)}
-    ${stats.map(([v,l],i)=>t(W*(.2+.3*i),450,v,62,'#f7f0e2',mid+' '+bold)+t(W*(.2+.3*i),488,l,20,'#cfc4e6',mid+' letter-spacing="4"')).join('')}
-    ${s.top4.length?t(W/2,574,'BEST FIRST WATCHES',20,'#e6c65c',mid+' letter-spacing="4"')+films:''}
-    ${list(110,1080,'DIRECTORS',s.directors.map(d=>d.name))}
-    ${list(590,1080,'ACTORS',s.actors.map(a=>a.name))}
-    ${list(110,1370,'GENRES',s.genres.map(g=>g.key))}
-    ${list(590,1370,'BUSIEST MONTH',[MONTHS_LONG[s.y.peakMonth]])}
-    ${t(W/2,1680,s.type.name,62,'#e6c65c',mid+' '+bold)}
-    ${t(W/2,1732,svgTrunc(s.type.line,76),25,'#f7f0e2',mid)}
-    ${s.running?t(W/2,1794,'Diary through '+histDate(s.through),20,'#cfc4e6',mid):''}`);
-}
-async function downloadWrappedCard(){
-  const s=_wrap&&_wrap.s;
-  if(!s) return;
-  showToast('Preparing the image…');
-  const posters=await Promise.all(s.top4.map(f=>posterDataURL(f.poster,'w342')));
-  svgToPNG(buildWrappedCardSVG(s,posters),1080,1920,`${STATE.userName||'my'}-${s.year}-wrapped`,1);
+// ── Share cards ──────────────────────────────────────────────────────────────
+// 1080×1920, the story shape. Drawn on a canvas rather than built as SVG like the
+// other cards: an SVG turned into an image can't use the page's web fonts, and a
+// film poster without its condensed type isn't one.
+const WRAP_CARDS=[['poster','Poster'],['recap','Recap'],['wall','Every film'],['cards','Cards']];
+function wrCardsFor(s){ return s.duo?[['duo','Double feature']]:WRAP_CARDS.filter(c=>c[0]!=='cards'||s.cards.length); }
+const WRAP_FACE='"League Gothic","Arial Narrow",Impact,sans-serif', WRAP_SERIF='"Playfair Display",Georgia,serif';
+
+// `art` holds decoded images: films by key, plus the mountain and the crowned poster.
+// Anything missing from it is drawn as a plain tile.
+function drawWrappedCard(kind,c,s,art){
+  art=art||{films:new Map()};
+  const W=1080,H=1920,y=s.y, un=s.name, crown=wrappedCrown(s), hero=crown||(s.top4||[])[0]||null;
+  const rect=(x,yy,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,yy,w,h); };
+  // One line of text, narrowed to fit `max`; returns the size it came out at
+  const text=(t,x,yy,size,col,o)=>{
+    o=o||{}; t=String(t);
+    const font=z=>`${o.style||''} ${z}px ${o.serif?WRAP_SERIF:WRAP_FACE}`.trim();
+    c.font=font(size);
+    if(o.max){ const w=c.measureText(t).width; if(w>o.max){ size=size*o.max/w; c.font=font(size); } }
+    c.textAlign=o.align||'left'; c.textBaseline='alphabetic'; c.fillStyle=col; c.fillText(t,x,yy);
+    return size;
+  };
+  const tile=(f,x,yy,w,h,up)=>{   // `up`: how far down a crop sits, where faces are near the top
+    const im=f&&(f===hero&&art.hero||w>200&&art.big&&art.big.get(f.key)||art.films.get(f.key));
+    if(im){ const k=Math.max(w/im.width,h/im.height), sw=w/k, sh=h/k; c.drawImage(im,(im.width-sw)/2,(im.height-sh)*(up==null?.5:up),sw,sh,x,yy,w,h); return; }
+    rect(x,yy,w,h,'#2a2130'); if(f) text((f.name.replace(/^(the|a|an)\s+/i,'')[0]||'·').toUpperCase(),x+w/2,yy+h*.66,h*.5,'#54455e',{align:'center'});
+  };
+  const site=(typeof location!=='undefined'&&/\./.test(location.host)&&!/^(localhost|127\.)/.test(location.host))?' · '+location.host:'';
+  const sign=(col,yy)=>text('CINEMATIC MOUNT RUSHMORE'+site.toUpperCase(),W/2,yy||1876,26,col,{align:'center',max:900});
+  if(kind==='duo'){ drawDuoCard(c,s,{rect,text,tile,sign,W,H}); return; }
+  const hours=s.hours?s.hours.toLocaleString():'', owner=un?wrOwn(un):'My';
+
+  if(kind==='cards'){
+    rect(0,0,W,H,'#141233');
+    text(`${s.year} TRADING CARDS`,60,150,130,'#f4e9cd',{max:960}); text(`${owner} set of ${s.cards.length}`,62,208,40,'#f3a712',{serif:true,style:'italic',max:900});
+    const two=s.cards.length/2, ch=two>2?508:780, cw=460;
+    s.cards.forEach((d,i)=>{ const x=60+(i%2)*(cw+40), t=256+Math.floor(i/2)*(ch+24), foil=WRAP_FOIL[d.rank], ph=ch-150;
+      rect(x,t,cw,ch,foil); rect(x+8,t+8,cw-16,ch-16,'#1b1206');
+      c.save(); c.beginPath(); c.rect(x+8,t+8,cw-16,ph); c.clip(); tile(d.art,x+8,t+8,cw-16,ph,.2); c.restore();
+      rect(x+8,t+8+ph,cw-16,6,foil);
+      text(d.name.toUpperCase(),x+28,t+ph+74,62,'#f4e9cd',{max:cw-56});
+      text([`${d.films} films`,d.hours?`${d.hours} hours`:'',d.avg?`★ ${d.avg.toFixed(1)}`:''].filter(Boolean).join('  ·  '),x+28,t+ph+116,30,foil,{max:cw-56});
+      rect(x+24,t+24,c.font&&d.job==='Director'?124:92,38,foil); text(d.job.toUpperCase(),x+34,t+53,32,'#1b1206');
+    });
+    sign('#f4e9cd99',1888); return;
+  }
+
+  if(kind==='wall'){
+    rect(0,0,W,H,'#0c0a0a');
+    const fs=s.films.slice(0,WRAP_WALL_MAX), hh=1560;
+    let cols=1; while(Math.ceil(fs.length/cols)*(W/cols)*1.5>hh) cols++;
+    const w=W/cols, rows=Math.ceil(fs.length/cols), top=(hh-rows*w*1.5)/2;
+    fs.forEach((f,i)=>{ const r=Math.floor(i/cols), inRow=r===rows-1?fs.length-r*cols:cols;
+      tile(f,(W-inRow*w)/2+(i%cols)*w+1,top+r*w*1.5+1,w-2,w*1.5-2); });
+    text(String(s.year),60,1812,270,'#f3a712');
+    text(`${s.films.length} FILMS${hours?`, ${hours} HOURS`:''}`,470,1690,84,'#fff3dc',{max:550});
+    text(`${owner} year, in the order it happened`,470,1752,34,'#fff3dc',{serif:true,style:'italic',max:550});
+    text(s.films.length<s.y.viewings?`${s.y.viewings} viewings in all${s.running?`, through ${histDate(s.through)}`:''}`:s.running?`Through ${histDate(s.through)}`:'',470,1802,34,'#fff3dc',{serif:true,style:'italic',max:550});
+    sign('#fff3dc99'); return;
+  }
+
+  if(kind==='recap'){
+    rect(0,0,W,H,'#f4e9cd');
+    rect(0,0,W,300,'#d3361f');
+    text(`${owner} year in film`,60,104,46,'#fff3dc',{serif:true,style:'italic',max:960});
+    text(String(s.year),54,274,190,'#fff3dc');
+    text(s.type.name.toUpperCase(),1020,262,92,'#1b1206',{align:'right',max:560});
+    if(hero){ tile(hero,60,350,400,600); }
+    const x=hero?510:60, st=[[y.viewings.toLocaleString(),'viewings'],[hours,'hours'],[y.avgRating!=null?y.avgRating.toFixed(1):'','stars on average']].filter(v=>v[0]);
+    st.forEach(([v,l],i)=>{ const size=text(v,x,494+i*148,170,'#1b1206',{max:330}); c.font=`${size}px ${WRAP_FACE}`; const w=c.measureText(v).width; text(l,x+w+20,494+i*148,42,'#1b1206',{serif:true,style:'italic',max:W-60-x-w-20}); });
+    if(hero){ text(crown?'Film of the year':'Highest-rated first watch',x,868,36,'#c22f17',{serif:true,style:'italic'}); text(hero.name.toUpperCase(),x,944,76,'#1b1206',{max:510}); }
+    const g=s.genres.slice(0,4), sum=g.reduce((a,v)=>a+v.share,0);
+    let gx=0; g.forEach((v,i)=>{ const w=i===g.length-1?W-gx:Math.round(W*v.share/sum); rect(gx,1000,w,130,WRAP_BANDS[i===2?4:i][0]);
+      text(v.key.toUpperCase(),gx+w/2,1086,60,WRAP_BANDS[i===2?4:i][1],{align:'center',max:w-28}); gx+=w; });
+    const col=(cx,title,list)=>{ if(!list.length) return; text(title,cx,1212,38,'#c22f17',{serif:true,style:'italic'});
+      list.slice(0,4).forEach((v,i)=>text(v.toUpperCase(),cx,1286+i*70,i?52:70,'#1b1206',{max:450})); };
+    col(60,'Directed by',s.directors.map(d=>d.name)); col(570,'Starring',s.actors.map(a=>a.name));
+    // The year's days, two months to a strip
+    const cw=960/62;
+    for(let m=0;m<12;m++){ const len=new Date(Date.UTC(s.year,m+1,0)).getUTCDate();
+      for(let d=0;d<len;d++){ const k=`${s.year}-${String(m+1).padStart(2,'0')}-${String(d+1).padStart(2,'0')}`, v=s.days[k]||0;
+        rect(60+(m%2*31+d)*cw,1560+Math.floor(m/2)*36,cw-3,32,v?v>1?'#c22f17':'#f3a712':'#1b120616'); } }
+    text(`A film on ${y.activeDays} day${y.activeDays!==1?'s':''}${s.running?`, through ${histDate(s.through)}`:''}`,60,1818,34,'#1b1206',{serif:true,style:'italic'});
+    sign('#1b1206aa',1880); return;
+  }
+
+  // The film poster: your posters as the sky, your directors as the mountain
+  rect(0,0,W,H,'#0d0708');
+  // The sky is made of the posters that loaded; a blank tile there would be a hole in it
+  const got=s.films.filter(f=>art.films.has(f.key)), fs=got.length?got:s.films, tw=120, skyH=1080;
+  if(fs.length) for(let r=0,k=0;r*180<skyH;r++) for(let q=0;q<W/tw;q++,k++) tile(fs[(k+r*3)%fs.length],q*tw,r*180,tw,180);
+  // Grey the sky, then print it in one ink
+  c.globalCompositeOperation='saturation'; rect(0,0,W,skyH+100,'#808080');
+  c.globalCompositeOperation='multiply'; rect(0,0,W,skyH+100,'#ef4a2c');
+  c.globalCompositeOperation='source-over';
+  const fade=(y0,y1,a,b)=>{ const g=c.createLinearGradient(0,y0,0,y1); g.addColorStop(0,a); g.addColorStop(1,b); c.fillStyle=g; c.fillRect(0,y0,W,y1-y0); };
+  fade(0,330,'#0d0708f2','#0d070800'); fade(560,1180,'#0d070800','#0d0708');
+  if(art.mountain) c.drawImage(art.mountain,-150,560,1380,741);
+  fade(1020,1301,'#0d070800','#0d0708'); rect(0,1300,W,H-1300,'#0d0708');
+  const stars=s.actors.slice(0,3);
+  stars.forEach((a,i)=>text(a.name.toUpperCase(),stars.length===1?W/2:stars.length===2?300+i*480:200+i*340,120,60,'#fff3dc',{align:'center',max:stars.length===3?310:440}));
+  text(s.type.tag||s.type.line,W/2,1296,46,'#f0c9a0',{align:'center',serif:true,style:'italic',max:960});
+  text(s.type.name.toUpperCase(),W/2,1520,250,'#fff3dc',{align:'center',max:980});
+  // Billing block: names in condensed capitals, the jobs between them small
+  const bill=[[un?`a ${un} production`:'a Letterboxd diary production'],s.actors.length?['starring',...s.actors.slice(0,5).map(a=>a.name)]:null,s.directors.length?['directed by',...s.directors.map(d=>d.name)]:null,
+    crown?['film of the year',crown.name]:null,s.genres.length?['in glorious',s.genres.slice(0,3).map(g=>g.key).join(', ')]:null,s.hours?['running time',`${s.hoursPartial?'over ':''}${hours} hours`]:null].filter(Boolean);
+  const words=[]; for(const [job,...who] of bill){ words.push([job,30]); who.forEach(w=>words.push([w.toUpperCase(),54])); }
+  c.save(); c.scale(.74,1);
+  const maxW=930/.74, gap=16;
+  // Set smaller until it's four lines, so nobody is cut from the bill
+  let lines; for(let k=1;k>.5;k-=.06){
+    lines=[[]]; let used=0;
+    for(const [t,size] of words){ const z=Math.round(size*k); c.font=`${z}px ${WRAP_FACE}`; const w=c.measureText(t).width; if(used&&used+w>maxW){ lines.push([]); used=0; } lines[lines.length-1].push([t,z,w,size>40]); used+=w+gap; }
+    if(lines.length<=4) break;
+  }
+  lines.forEach((ln,i)=>{ let lx=(W/.74-ln.reduce((a,v)=>a+v[2]+gap,-gap))/2; for(const [t,z,w,name] of ln){ text(t,lx,1610+i*56,z,name?'#d9cdb8':'#a89a86'); lx+=w+gap; } });
+  c.restore();
+  text(String(s.year),W/2,1846,64,'#ef4a2c',{align:'center'});
+  text(`${y.viewings.toLocaleString()} VIEWINGS`,75,1842,44,'#d9cdb8'); if(y.avgRating!=null) text(`★ ${y.avgRating.toFixed(1)} AVERAGE`,W-75,1842,44,'#d9cdb8',{align:'right'});
+  sign('#a89a86',1890);
 }
 
+// Everything the cards need, fetched once per opening: the posters as data (a canvas
+// that draws another site's picture directly can't be saved), a few at a time.
+async function loadWrappedArt(s,onReady){
+  const art={films:new Map(),big:new Map(),hero:null,mountain:null};
+  const img=src=>new Promise(r=>{ if(!src){ r(null); return; } const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; });
+  try{ await Promise.all([document.fonts.load('80px "League Gothic"'),document.fonts.load('italic 40px "Playfair Display"')]); }catch(e){}
+  onReady(art);
+  const faces=await Promise.all(s.directors.map(d=>posterDataURL(d.face&&d.face.poster,'w342')));
+  if(s.directors.length){
+    const svg=uniqueSvgIds(`<svg viewBox="0 0 820 440" width="1380" height="741" xmlns="http://www.w3.org/2000/svg">${svgDefs()}${svgMountain(440)}${svgNiches(s.directors.map((d,i)=>({name:d.name,img:faces[i]})),x=>{ const n=s.directors.find(d=>d.name===x.name).films; return n+' film'+(n!==1?'s':''); })}</svg>`);
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+    art.mountain=await img(url); URL.revokeObjectURL(url);
+  }
+  onReady(art);
+  await Promise.all([...(s.cards||[]).map(d=>d.art),...(s.big||[])].map(async f=>{ const im=await img(await posterDataURL(f.poster,'w342')); if(im) art.big.set(f.key,im); }));
+  onReady(art);
+  const queue=s.films.slice(0,WRAP_WALL_MAX), size=queue.length>120?'w92':'w154';   // more films, smaller tiles
+  await Promise.all(Array.from({length:10},async()=>{ for(let f;(f=queue.shift());){ const im=await img(await posterDataURL(f.poster,size)); if(im) art.films.set(f.key,im); } }));
+  onReady(art);
+  return art;
+}
+function paintWrappedCard(){
+  const cv=document.getElementById('wr-card'), w=_wrap;
+  if(cv&&w) drawWrappedCard(w.card,cv.getContext('2d'),w.s,w.art);
+}
+function showWrappedCard(kind){
+  const w=_wrap;
+  w.card=kind;
+  document.querySelectorAll('.wr-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===kind)));
+  paintWrappedCard();
+  if(!w.loading) w.loading=loadWrappedArt(w.s,art=>{ w.art=art; if(_wrap===w) paintWrappedCard(); });
+  // The crowned film can change between visits to this scene
+  const hero=wrappedCrown(w.s)||(w.s.top4||[])[0], key=hero&&hero.key;
+  if(w.heroKey!==key){ w.heroKey=key;
+    w.hero=posterDataURL(hero&&hero.poster,'w500').then(u=>new Promise(r=>{ if(!u){ r(null); return; } const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=u; }))
+      .then(im=>w.loading.then(art=>{ if(w.heroKey===key){ art.hero=im; if(_wrap===w) paintWrappedCard(); } })); }
+}
+async function wrappedCardFile(){
+  const w=_wrap;
+  if(w.loading&&!(w.art&&w.art.done)){ showToast('Finishing the image…'); await w.loading; await w.hero; }
+  if(_wrap!==w) return null;
+  w.art.done=true;
+  const cv=document.createElement('canvas'); cv.width=1080; cv.height=1920;
+  drawWrappedCard(w.card,cv.getContext('2d'),w.s,w.art);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  return blob&&new File([blob],`${(w.s.duo?w.s.me+'-and-'+w.s.them:w.s.name||'my').replace(/[^\w-]+/g,'-')}-${w.s.duo?'':w.s.year+'-'}${w.card}.png`,{type:'image/png'});
+}
+function wrapCanShare(){
+  try{ return !!navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.png',{type:'image/png'})]}); }catch(e){ return false; }
+}
+async function downloadWrappedCard(){
+  const f=await wrappedCardFile();
+  if(!f){ showToast('Couldn’t make the image'); return; }
+  const a=document.createElement('a'); a.download=f.name; a.href=URL.createObjectURL(f); a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),BLOB_URL_TTL);
+}
+async function shareWrappedCard(){
+  const f=await wrappedCardFile();
+  if(!f){ showToast('Couldn’t make the image'); return; }
+  try{ await navigator.share({files:[f]}); }
+  catch(e){ if(e&&e.name!=='AbortError') showToast('Sharing didn’t open. Save the image instead.'); }
+}
+
+// ── A year in a link ─────────────────────────────────────────────────────────
+// The link holds the year itself: that year's viewings, what each other film was
+// rated, and the film of the year, with films as TMDB numbers so a few hundred
+// of them fit in a text message. It sits after the #, which browsers never send
+// to a server, so nothing is uploaded and nothing is kept. Reviews stay out of it.
+const WRAP_SITE='https://andrewpappas99.github.io/', WRAP_HASH=/^#(w|wraw)=/, WRAP_LINK_FILMS=1000, WRAP_LINK_MAX=60000;
+let _idIdx=null;     // TMDB id → [database key, popularity rank]
+function idIndex(){
+  if(_idIdx) return _idIdx;
+  _idIdx=new Map(); let rank=0;
+  for(const k in FILM_DB){ const id=parseInt(FILM_DB[k].split('|')[6],10); if(id>0&&!_idIdx.has(id)) _idIdx.set(id,[k,rank]); rank++; }
+  return _idIdx;
+}
+function packWrapped(s){
+  const fd=STATE._filmData||{}, ids=idIndex(), idOf=k=>{ const id=fd[k]&&fd[k].tmdbId; return id&&ids.has(id)?id:0; };
+  const rows=getHistory().rows.filter(v=>v.y===s.year).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0), keyOf=v=>v.name+'||'+v.filmYear;
+  const rated=new Map((STATE._films||[]).map(f=>[f.name+'||'+f.year,f.rating])), known=new Map(), text=[];
+  const keep=k=>{ const id=idOf(k); if(id) known.set(id,known.get(id)||rated.get(k)||0); return id; };
+  for(const k of new Set(rows.map(keyOf))) if(!keep(k)) text.push(k);
+  // The rest of the library is there to compare against: the best-known films first, as those are the ones a friend has seen
+  const rest=[...rated.keys()].filter(k=>idOf(k)&&!known.has(idOf(k))).sort((a,b)=>ids.get(idOf(a))[1]-ids.get(idOf(b))[1]);
+  let cut=0; for(const k of rest){ if(known.size>=WRAP_LINK_FILMS){ cut=1; break; } keep(k); }
+  const list=[...known.keys()].sort((a,b)=>a-b), at=new Map(list.map((id,i)=>[id,i]));
+  text.forEach((k,i)=>at.set(k,list.length+i));
+  const half=r=>Math.round((r||0)*2).toString(36), jan1=dayNum(s.year+'-01-01'), ix=v=>at.get(idOf(keyOf(v))||keyOf(v));
+  let id0=0, d0=0;
+  const crown=wrappedCrown(s);
+  return {v:1,n:s.name,y:s.year,p:s.running?1:0,c:cut,
+    i:list.map(id=>{ const d=id-id0; id0=id; return d.toString(36); }).join(','),
+    x:text.map(k=>{ const i=k.lastIndexOf('||'); return [k.slice(0,i),+k.slice(i+2)||0]; }),
+    r:list.map(id=>half(known.get(id))).join('')+text.map(k=>half(rated.get(k))).join(''),
+    d:rows.map(v=>{ const d=dayNum(v.date)-jan1, g=d-d0; d0=d; return g.toString(36)+'.'+ix(v).toString(36); }).join(','),
+    q:rows.map(v=>half(v.rating)).join(''), w:rows.map(v=>v.revisit?1:0).join(''),
+    t:s.y.top8.filter(v=>v.rating>0).map(ix), k:crown?at.get(idOf(crown.key)||crown.key):-1};
+}
+// Anyone can write a link, so everything in one is checked and nothing is trusted to be sane
+async function unpackWrapped(p){
+  const str=(v,max)=>typeof v==='string'?v.slice(0,max):'', b36=t=>/^[0-9a-z]{1,8}$/.test(t)?parseInt(t,36):NaN, half=t=>{ const n=b36(t||'0'); return n>=0&&n<=10?n/2:0; };
+  const year=p&&p.v===1&&Number.isInteger(p.y)&&p.y>=1990&&p.y<=2200?p.y:0;
+  if(!year) throw new Error('not a Wrapped link');
+  let id=0; const ids=str(p.i,40000).split(',').filter(Boolean).slice(0,5000).map(t=>id+=b36(t));
+  await loadDBCore();
+  if(ids.some(i=>!idIndex().has(i))) await loadDBTail();
+  const films=[], filmData={}, r=str(p.r,8000);
+  ids.forEach((i,n)=>{
+    const hit=idIndex().get(i); if(!hit){ films.push(null); return; }
+    const k=hit[0], at=k.lastIndexOf('||');
+    films.push({name:k.slice(0,at),year:+k.slice(at+2)||null,rating:half(r[n])}); filmData[k]=parseDBEntry(FILM_DB[k]);
+  });
+  for(const x of (Array.isArray(p.x)?p.x:[]).slice(0,500))
+    films.push(Array.isArray(x)&&typeof x[0]==='string'&&x[0].trim()?{name:x[0].slice(0,200),year:Number.isInteger(x[1])&&x[1]>1870&&x[1]<2200?x[1]:null,rating:half(r[films.length])}:null);
+  const q=str(p.q,5000), w=str(p.w,5000), jan1=dayNum(year+'-01-01'); let day=0;
+  const diary=str(p.d,40000).split(',').slice(0,5000).map((t,n)=>{
+    const [g,f]=t.split('.').map(b36); day+=g;
+    const film=films[f];
+    if(!film||!(day>=0&&day<=366)) return null;
+    const date=new Date((jan1+day)*86400000).toISOString().slice(0,10);
+    return date.startsWith(year+'-')?{name:film.name,year:film.year,rating:half(q[n]),rewatch:w[n]==='1',date}:null;
+  }).filter(Boolean);
+  if(diary.length<WRAP_MIN) throw new Error('too few viewings');
+  const keyAt=i=>Number.isInteger(i)&&films[i]?films[i].name+'||'+films[i].year:'', crown=keyAt(p.k);
+  return {name:str(p.n,40).trim(),year,running:p.p===1,cut:p.c===1,diary,filmData,ratedOn:{},directors:[],films:films.filter(Boolean),top:(Array.isArray(p.t)?p.t:[]).slice(0,8).map(keyAt),crowns:crown?{[year]:crown}:{}};
+}
+async function wrappedLink(s){
+  await loadDBTail();
+  const bytes=new TextEncoder().encode(JSON.stringify(packWrapped(s))), packed=await deflateRaw(bytes);
+  // Made while testing on this computer, a link has to point at the site to be of use to anyone
+  const here=/^https:/.test(location.protocol)?location.origin+location.pathname:WRAP_SITE;
+  return here+(packed?'#w='+b64encode(packed):'#wraw='+b64encode(bytes));
+}
+function copyWrapped(){ return copyLink(_wrap.link); }
+async function sendWrapped(){
+  const w=_wrap, url=w.url||await w.link;
+  try{ await navigator.share({title:`${w.s.name?wrOwn(w.s.name):'My'} ${w.s.year} in film`,text:`My ${w.s.year} in film. How well do you know my taste?`,url}); }
+  catch(e){ if(e&&e.name!=='AbortError') copyWrapped(); }
+}
+// The other side of the link, without leaving the page
+async function previewWrapped(){
+  const s=_wrap.s, lib=await unpackWrapped(JSON.parse(JSON.stringify(packWrapped(s))));
+  if(_wrap&&_wrap.s===s){ startWrapped(wrappedStats(s.year,lib)); _wrap.preview=true; showToast('This is what your friend gets'); }
+}
+
+// ── Opening one ──────────────────────────────────────────────────────────────
+let _friend=null;    // {lib, wants}: whose year this tab was sent, and whether a comparison is still owed
+function hasWrappedHash(){ return WRAP_HASH.test(window.location.hash); }
+async function loadWrappedFromHash(){
+  const hash=window.location.hash, m=hash.match(WRAP_HASH), home=STATE._byDir?'page-results':'page-upload', run=STATE.runId;
+  if(_wrap) closeWrapped();
+  try{
+    if(hash.length>WRAP_LINK_MAX) throw new Error('too long');
+    let bytes=b64decode(decodeURIComponent(hash.slice(m[0].length)));
+    if(m[1]==='w') bytes=await inflateRaw(bytes);
+    const p=JSON.parse(new TextDecoder().decode(bytes));
+    document.getElementById('proc-title').textContent='Threading the film…';
+    upd(50,'A friend sent you their year in film. Loading the film database it plays from.'); showPage('page-processing');
+    const lib=await unpackWrapped(p);
+    if(STATE.runId!==run) return;   // cancelled while it loaded
+    _friend={lib,wants:false};
+    showPage(home); if(home==='page-upload') renderResumeCard();
+    renderFriendCard(); _friend.wants=home==='page-upload';   // with a library already open, comparing is a button away
+    openWrapped(lib.year,lib);
+  }catch(e){
+    console.warn('Failed to load a Wrapped link:',e);
+    showPage(home); renderResumeCard();
+    setTimeout(()=>showToast('That link didn’t open. It may have been cut short on the way, so ask for it again.'),300);
+  }
+}
+function renderFriendCard(){
+  const el=document.getElementById('friend-card'), f=_friend&&_friend.lib, b=document.getElementById('duo-btn');
+  if(b){ b.style.display=f?'':'none'; if(f) b.textContent=`You & ${svgTrunc(f.name||'your friend',14)}`; }
+  if(!el) return;
+  const own=f?esc(wrOwn(f.name||'Your friend')):'';
+  el.innerHTML=f?`<div style="background:#d3361f;color:#fff3dc;border-radius:12px;padding:18px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;text-align:left">
+    <div style="flex:1;min-width:210px"><div style="font-size:16px;font-weight:bold">${own} ${f.year} in film</div>
+      <div style="font-size:13px;line-height:1.55;margin-top:4px">To see how your taste compares, add your own Letterboxd export below. It stays in this browser.</div></div>
+    <button class="btn-sm" style="background:#fff3dc;color:#7a1a0c;border:none;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer" onclick="openWrapped(_friend.lib.year,_friend.lib)">Watch it again</button></div>`:'';
+}
+// Your own library is on the page: if you came here to compare, this is the moment
+function friendArrived(){
+  if(!_friend) return;
+  if(hasWrappedHash()) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  renderFriendCard();
+  if(_friend.wants) compareWithFriend();
+}
+async function compareWithFriend(){
+  if(!_friend) return;
+  const name=_friend.lib.name||'your friend';
+  if(STATE._films&&STATE._films.length){
+    const s=duoStats(_friend.lib);
+    _friend.wants=false;
+    if(!s.common){ showToast(`You and ${name} have no films in common yet`); return; }
+    showWrappedStory(s); return;
+  }
+  _friend.wants=true;
+  if(_wrap) closeWrapped();
+  const rec=await loadSessionRecord();
+  if(rec&&rec.payload){ resumeSession(); return; }   // it opens the results page, which brings you back here
+  showPage('page-upload'); renderResumeCard();
+  const z=document.getElementById('drop-zone'), i=document.getElementById('file-input'); if(z) z.scrollIntoView({block:'center'}); if(i) i.focus({preventScroll:true});
+  showToast(`Add your export to compare with ${name}`);
+}
+
+// ── Two libraries side by side ───────────────────────────────────────────────
+const DUO_MIN=5, DUO_FIGHT=2;   // films rated by both before a match is worth a number; stars apart before it's a fight
+function duoStats(lib){
+  const fd=STATE._filmData||{}, idOf=(d,f)=>{ const x=d[f.name+'||'+f.year]; return x&&x.tmdbId||normTitle(f.name)+'|'+f.year; };
+  const film=(d,f)=>({key:f.name+'||'+f.year,name:f.name,year:f.year,poster:(d[f.name+'||'+f.year]||{}).poster||null,crowd:(d[f.name+'||'+f.year]||{}).voteAvg||0});
+  const theirs=new Map(lib.films.map(f=>[idOf(lib.filmData,f),f])), mine=new Map(STATE._films.map(f=>[idOf(fd,f),f]));
+  const both=[], people={};
+  let common=0;
+  for(const [id,f] of mine){
+    const t=theirs.get(id); if(!t) continue;
+    common++;
+    if(!(f.rating>0&&t.rating>0)) continue;
+    const row={...film(fd,f),a:f.rating,b:t.rating,gap:f.rating-t.rating}; both.push(row);
+    for(const n of dirsOf(fd[row.key])) (people[n]||(people[n]=[])).push(row);
+  }
+  const n=both.length, mean=l=>l.reduce((a,x)=>a+x,0)/(l.length||1), by=(...fs)=>(a,b)=>{ for(const f of fs){ const d=f(b)-f(a); if(d) return d; } return a.name<b.name?-1:1; };
+  const gap=mean(both.map(x=>Math.abs(x.gap))), low=x=>Math.min(x.a,x.b);
+  // What one of you rates highest and the other hasn't seen
+  const push=(from,fromData,to)=>[...from].filter(([id,f])=>f.rating>=4&&!to.has(id)).map(([,f])=>({...film(fromData,f),rating:f.rating})).filter(f=>f.poster).sort(by(f=>f.rating,f=>f.crowd)).slice(0,3);
+  const day=new Set((STATE._diary||[]).map(v=>v.date+idOf(fd,v)));
+  const s={duo:true,year:lib.year,me:STATE.userName||'You',them:lib.name||'Your friend',directors:[],common,n,
+    match:n>=DUO_MIN?Math.max(0,Math.min(100,Math.round((1-gap/2)*100))):null, lean:n?mean(both.map(x=>x.gap)):0,
+    loved:both.filter(x=>low(x)>=4).sort(by(low,x=>x.a+x.b,x=>x.crowd)).slice(0,12),
+    fights:both.filter(x=>Math.abs(x.gap)>=DUO_FIGHT).sort(by(x=>Math.abs(x.gap),x=>x.crowd)).slice(0,3),
+    ground:Object.entries(people).filter(e=>e[1].length>=3).map(([name,l])=>({name,n:l.length,a:mean(l.map(x=>x.a)),b:mean(l.map(x=>x.b))})).sort(by(d=>Math.min(d.a,d.b)*Math.log2(1+d.n))).slice(0,4),
+    toMe:push(theirs,lib.filmData,mine), toThem:lib.cut?[]:push(mine,fd,theirs),   // a trimmed library can't say what they haven't seen
+    same:lib.diary.filter(v=>day.has(v.date+idOf(lib.filmData,v))).map(v=>({name:v.name,date:v.date}))};
+  s.films=[...s.loved,...s.fights]; s.big=[...s.loved.slice(0,4),...s.fights.slice(0,1)];
+  return s;
+}
+function duoLine(m){ return m>=80?'Separated at birth':m>=70?'Same row, shared popcorn':m>=60?'Good company':m>=50?'Friendly fire':'Different theaters'; }
+function duoSlides(s){
+  const out=[], n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, short=(t,k)=>esc(svgTrunc(t,k||12));
+  const add=(id,ms,say,html,edge)=>out.push({id,ms,say,html:typeof html==='function'?html:()=>html,hold:!ms,edge:edge||[]});
+  const isMe=s.me==='You', gives=who=>who==='You'?'You give':`${esc(who)} gives`;
+  add('duo',5200,`A double feature: ${s.me} and ${s.them}.`,
+    `<div class="wr-halves"><div style="background:#e8452c;color:#fff6e5"><div class="wr-v">A double feature</div><div class="wr-t" style="${wrFit(s.me,86,46)}">${esc(s.me)}</div></div><b class="wr-amp">&amp;</b>
+      <div style="background:#1d3557;color:#f4e9cd"><div class="wr-t" style="${wrFit(s.them,86,46)}">${esc(s.them)}</div><div class="wr-v">${n(s.common,'film')} in common</div></div></div>`,['#fff6e5','#f4e9cd']);
+  if(s.match!=null){
+    const lean=Math.abs(s.lean)>=.15?`${gives(s.lean>0?s.me:s.them)} <b>${Math.abs(s.lean).toFixed(1)} stars</b> more to the same film, on average.`:'You two are just as generous as each other.';
+    const same=s.same[0], night=same?` On ${histDate(same.date)}, ${same.date.slice(0,4)} you both watched <b>${esc(same.name)}</b>${s.same.length>1?`, one of ${s.same.length} times that happened`:''}.`:'';
+    add('match',9000,`Your taste is a ${s.match}% match. ${duoLine(s.match)}. ${wrPlain(lean+night)}`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">On the ${n(s.n,'film')} you’ve both rated, you’re a</div>
+        <div class="wr-t wr-ac" style="font-size:66cqw;line-height:.8;margin:1cqh 0">${`<span class="wr-count" style="--to:${s.match};--from:0"></span>`}<span style="font-size:.5em">%</span></div>
+        <div class="wr-t" style="font-size:18cqw">match</div><div class="wr-v" style="margin-top:1.4cqh">${duoLine(s.match)}.</div><p>${lean}${night}</p></div>`);
+  }
+  if(s.loved.length>=3){
+    const l=s.loved.slice(0,s.loved.length>=12?12:s.loved.length>=9?9:s.loved.length>=6?6:3), top=l.filter(x=>x.a===5&&x.b===5).length;
+    add('both',9000,`You both love ${l.map(x=>x.name).join(', ')}.`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">No arguments here</div><div class="wr-t" style="font-size:20cqw">You both love</div>
+        <div class="wr-shelf" style="--h:${l.length>9?14:l.length>6?22:l.length>3?30:34}cqh">${l.map((x,i)=>`<span style="animation-delay:${(.3+i*.12).toFixed(2)}s">${wrPoster(x,'w185')}</span>`).join('')}</div>
+        <p>${top===l.length?'Five stars each, all of them.':top?`${top} of them got five stars from each of you.`:'Four stars or better from each of you.'} <b>${esc(l[0].name)}</b> leads the way.</p></div>`);
+  }
+  if(s.fights.length){
+    const f=s.fights;
+    add('fights',5000+f.length*1800,`Where you fight. ${f.map(x=>`${x.name}: ${s.me} ${x.a}, ${s.them} ${x.b}.`).join(' ')}`,
+      `<div class="wr-vs">${f.map((x,i)=>`<div style="background:${['#f4e9cd','#c22f17','#1b1206'][i]};color:${['#1b1206','#fff6e5','#f4e9cd'][i]};animation-delay:${i*.7}s">${i?'':`<div class="wr-v">Take ${f.length>1?'these':'this'} outside</div>`}
+        <div class="wr-take">${wrPoster(x,'w185',`height:${f.length>2?17:24}cqh`)}<div><div class="wr-t" style="font-size:${Math.max(6,Math.min(11,46/(Math.min(24,x.name.length)*.4))).toFixed(1)}cqw">${esc(svgTrunc(x.name,60))}</div>
+          <div class="wr-duo"><span><small>${short(s.me)}</small><b class="wr-t" style="font-size:14cqw">${x.a}</b></span><span><small>${short(s.them)}</small><b class="wr-t" style="font-size:14cqw">${x.b}</b></span></div></div></div></div>`).join('')}</div>`,
+      ['#1b1206',['#1b1206','#fff6e5','#f4e9cd'][f.length-1]]);
+  }
+  if(s.ground.length){
+    const g=s.ground[0];
+    add('ground',8000,`Common ground: ${s.ground.map(d=>`${d.name}, ${d.n} films`).join('; ')}.`,
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">What you can agree on</div><div class="wr-t wr-ac" style="${wrFit(g.name.split(' ').reduce((m,w)=>w.length>m.length?w:m,''),88,30)};line-height:.86;margin:1cqh 0 3cqh">${esc(g.name)}</div>
+        <div class="wr-row" style="opacity:.75;font-size:13px"><span></span><i>${short(s.me,9)}</i><i>${short(s.them,9)}</i></div>
+        ${s.ground.map(d=>`<div class="wr-row"><span>${esc(d.name)}<small>${d.n} films you’ve both rated</small></span><i><em>${d.a.toFixed(1)}</em></i><i><em>${d.b.toFixed(1)}</em></i></div>`).join('')}</div>`);
+  }
+  const lists=[[isMe?'What you should watch':`What ${s.me} should watch`,`from ${s.them}`,s.toMe],[`What ${s.them} should watch`,isMe?'from you':`from ${s.me}`,s.toThem]].filter(l=>l[2].length);
+  if(lists.length) add('swap',10000,lists.map(([h,f,l])=>`${h}, ${f}: ${l.map(x=>x.name).join(', ')}.`).join(' '),
+    `<div class="wr-swap">${lists.map(([h,f,l],i)=>`<div style="background:${i?'#f3b61f;color:#1b1206':'#2a9d8f;color:#06201c'};animation-delay:${i*.7}s"><div class="wr-t" style="${wrFit(h,86,13)}">${esc(h)}</div><div class="wr-v">${esc(f)}</div>
+      <div class="wr-three">${l.map(x=>`<span>${wrPoster(x,'w185')}<small>${esc(svgTrunc(x.name,30))}</small></span>`).join('')}</div></div>`).join('')}</div>`,['#06201c',lists.length>1?'#1b1206':'#06201c']);
+  const y=wrappedDefaultYear();
+  add('duoend',0,'Save or share your double feature.',()=>wrCardsScene(s,`<button class="wr-pill" onclick="openWrapped(_friend.lib.year,_friend.lib)">${short(wrOwn(s.them),14)} year again</button>${y?`<button class="wr-pill" onclick="sendYoursBack(${y})">Send yours back</button>`:''}`));
+  return out;
+}
+function sendYoursBack(y){
+  openWrapped(y); if(!_wrap) return;
+  _wrap.i=_wrap.slides.findIndex(x=>x.id==='send'); paintWrapped(); keepWrappedFocus();
+}
+function drawDuoCard(c,s,{rect,text,tile,sign,W,H}){
+  rect(0,0,W,H,'#f4e9cd'); rect(0,0,W/2,330,'#e8452c'); rect(W/2,0,W/2,330,'#1d3557');
+  text('A DOUBLE FEATURE',W/2,74,44,'#fff3dc',{align:'center'});
+  text(s.me.toUpperCase(),W/4,250,190,'#fff6e5',{align:'center',max:440}); text(s.them.toUpperCase(),W*3/4,250,190,'#f4e9cd',{align:'center',max:440});
+  if(s.match!=null){ text(s.match+'%',60,730,440,'#c22f17'); text('MATCH',640,610,150,'#1b1206',{max:380}); text(duoLine(s.match),640,668,42,'#1b1206',{serif:true,style:'italic',max:380}); text(`${s.n.toLocaleString()} films rated by both`,640,722,36,'#1b1206',{serif:true,style:'italic',max:380}); }
+  else text(`${s.common} FILMS IN COMMON`,60,640,170,'#c22f17',{max:960});
+  const l=s.loved.slice(0,4);
+  if(l.length){ text('You both love',60,838,44,'#1b1206',{serif:true,style:'italic'}); l.forEach((f,i)=>tile(f,60+i*245,864,225,338)); }
+  const f=s.fights[0];
+  if(f){
+    rect(0,1258,W,322,'#1b1206'); tile(f,60,1284,180,270);
+    text('You would fight over',280,1330,40,'#f3a712',{serif:true,style:'italic'}); text(f.name.toUpperCase(),280,1412,78,'#f4e9cd',{max:740});
+    [[s.me,f.a],[s.them,f.b]].forEach(([w,r],i)=>{ const x=280+i*380; text(String(r),x,1548,130,'#f4e9cd'); text(w,x+(r%1?104:66),1540,40,'#f4e9cd',{max:230}); });
+  }
+  const row=(who,l,y)=>{ if(l.length){ text(`${who} should watch`,60,y,38,'#c22f17',{serif:true,style:'italic',max:960}); text(l.slice(0,2).map(x=>svgTrunc(x.name,30).toUpperCase()).join('  ·  '),60,y+58,56,'#1b1206',{max:960}); } };
+  row(s.me,s.toMe,1640); row(s.them,s.toThem,1764);
+  sign('#1b1206aa',1884);
+}
 // ─── Modal open/close ─────────────────────────────────────────────────────────
 // Shared so both dialogs move focus in and hand it back, and Escape works. Without
 // this, opening a modal left focus on the page behind it — a screen reader was never
@@ -7940,8 +9070,8 @@ async function generateShareURL(){
 // Safari drops the user activation across the await that builds the link, and
 // then refuses the clipboard write. Handing it a ClipboardItem whose text is a
 // promise keeps the write inside the click, so it works there too.
-async function shareResults(){
-  const urlP=generateShareURL();
+function shareResults(){ return copyLink(generateShareURL()); }
+async function copyLink(urlP){
   try{
     if(typeof ClipboardItem==='function'&&navigator.clipboard&&navigator.clipboard.write){
       await navigator.clipboard.write([new ClipboardItem({'text/plain':urlP.then(u=>new Blob([u],{type:'text/plain'}))})]);
@@ -8069,6 +9199,7 @@ function initApp(){
   bakedProviders();   // this region's streaming file, ahead of the first watchlist render
   // Decoding a compressed link is async, so decide on the hash synchronously and
   // only fall back to the upload page if the decode actually fails.
+  if(hasWrappedHash()){ loadWrappedFromHash(); return; }
   if(!hasShareHash()){ showPage('page-upload'); renderResumeCard(); return; }
   loadShareFromHash().then(ok=>{ if(!ok){ showPage('page-upload'); renderResumeCard(); } });
 }
@@ -8096,19 +9227,20 @@ function offerDBReload(){
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initApp);
 else initApp();
-window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(); });
+window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(); else if(hasWrappedHash()) loadWrappedFromHash(); });
 </script>
 
 <!-- ══════════════════════════════════ HOW IT WORKS MODAL -->
-<!-- Wrapped: the year as a full-screen story (see openWrapped) -->
+<!-- Wrapped: the year as a full-screen film (see openWrapped) -->
 <div id="wrapped" class="modal-bg" role="dialog" aria-modal="true" aria-label="Your year in film" onclick="if(event.target===this)closeWrapped()">
   <div class="wr-stage" id="wr-stage" onclick="wrappedTap(event)">
-    <div class="wr-bars" id="wr-bars" aria-hidden="true" onanimationend="stepWrapped(1)"></div>
-    <div class="wr-top"><span id="wr-label" style="flex:1"></span>
-      <button class="wr-btn" id="wr-pause" onclick="toggleWrappedPause()" aria-label="Pause">❚❚</button>
-      <button class="wr-btn modal-close" style="float:none;margin:0;padding:0;color:#f0e8d8" onclick="closeWrapped()" aria-label="Close">✕</button></div>
-    <div class="wr-slide" id="wr-slide" aria-live="polite"></div>
-    <div class="wr-foot"><button class="wr-btn" id="wr-prev" onclick="stepWrapped(-1)" aria-label="Previous">‹</button><span id="wr-count"></span><button class="wr-btn" id="wr-next" onclick="stepWrapped(1)" aria-label="Next">›</button></div>
+    <div class="sr-only" id="wr-say" aria-live="polite"></div>
+    <div class="wr-slide" id="wr-slide"></div>
+    <div class="wr-chrome" style="top:0"><div class="wr-bars" id="wr-bars" aria-hidden="true" onanimationend="stepWrapped(1)"></div>
+      <div class="wr-top"><span id="wr-label" style="flex:1"></span>
+        <button class="wr-btn" id="wr-pause" onclick="toggleWrappedPause()" aria-label="Pause">❚❚</button>
+        <button class="wr-btn modal-close" onclick="closeWrapped()" aria-label="Close">✕</button></div></div>
+    <div class="wr-chrome wr-foot"><button class="wr-btn" id="wr-prev" onclick="stepWrapped(-1)" aria-label="Previous">‹</button><button class="wr-btn" id="wr-next" onclick="stepWrapped(1)" aria-label="Next">›</button></div>
   </div>
 </div>
 
@@ -8151,7 +9283,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
 
     <div style="margin-bottom:18px">
       <div style="color:#c8c0b0;font-size:13px;font-weight:bold;margin-bottom:8px">Your Data</div>
-      <div style="color:#b2b2c4;font-size:13px;line-height:1.8">Your Letterboxd export is processed entirely in your browser. Nothing is sent to any server except the TMDB API for director/writer/actor and streaming lookups — and, once your Letterboxd username is linked, a check of your public Letterboxd diary feed for films logged since your last visit, which goes through this site's own small relay because Letterboxd doesn't allow pages to read it directly. Your API key is stored only in your browser's localStorage and never leaves your device. Your last analysis is remembered in this browser too, so a refresh doesn't mean re-uploading — use <b style="color:#c8c0b0">Forget</b> on the upload page to remove it along with the API key, fetched filmographies and streaming lookups, which is worth doing on a shared computer.</div>
+      <div style="color:#b2b2c4;font-size:13px;line-height:1.8">Your Letterboxd export is processed entirely in your browser. Nothing is sent to any server except the TMDB API for director/writer/actor and streaming lookups — and, once your Letterboxd username is linked, a check of your public Letterboxd diary feed for films logged since your last visit, which goes through this site's own small relay because Letterboxd doesn't allow pages to read it directly. Your API key is stored only in your browser's localStorage and never leaves your device. A Wrapped link you send to a friend carries your name, that year’s diary and your star ratings inside the link itself; it is not stored anywhere, but anyone who has the link can open it. Your last analysis is remembered in this browser too, so a refresh doesn't mean re-uploading — use <b style="color:#c8c0b0">Forget</b> on the upload page to remove it along with the API key, fetched filmographies and streaming lookups, which is worth doing on a shared computer.</div>
     </div>
 
     <div style="margin-bottom:18px">
