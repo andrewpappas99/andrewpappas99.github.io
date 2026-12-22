@@ -5,13 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://image.tmdb.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.themoviedb.org https://image.tmdb.org https://lb-rss.andrewpappas99.workers.dev; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Cinematic Mount Rushmore</title>
+<meta name="description" content="Your four directors, writers, actors and films, scored from your Letterboxd export. It runs entirely in your browser."/>
+<!-- What a pasted link shows. Every link shows the same card: the part after the # never reaches a server -->
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Cinematic Mount Rushmore"/>
+<meta property="og:title" content="Cinematic Mount Rushmore"/>
+<meta property="og:description" content="Your four directors, writers, actors and films, scored from your Letterboxd export. It runs entirely in your browser."/>
+<meta property="og:url" content="https://andrewpappas99.github.io/"/>
+<meta property="og:image" content="https://andrewpappas99.github.io/og.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Four faces carved into a mountain: directors, writers, actors and films"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <meta name="theme-color" content="#08080f"/>
 <link rel="manifest" href="manifest.json"/>
 <!-- The film database starts downloading at once but no longer blocks the page:
-     loadDBCore() adds it as a script once the app is up (see there). -->
-<link rel="preload" href="film-db-core.js" as="script"/>
+     loadDBCore() adds it as a script once the app is up (see there). A shared
+     Rushmore carries everything it shows, so that link leaves the database alone. -->
+<script data-preload>if(!/^#(s|share)=/.test(location.hash)){const l=document.createElement('link');l.rel='preload';l.as='script';l.href='film-db-core.js';document.head.appendChild(l);}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml"/>
-<link rel="apple-touch-icon" href="icon.svg"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=IBM+Plex+Mono:wght@400;500&family=League+Gothic&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -23,7 +36,7 @@ input,select,button{font-family:inherit}
 .spinner{width:52px;height:52px;border:3px solid #181828;border-top-color:#c8a840;border-radius:50%;animation:spin .85s linear infinite;margin:0 auto 26px}
 .page{display:none}.page.active{display:block}
 .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-.eyebrow{color:#c8a840;font-size:9px;letter-spacing:5px;text-transform:uppercase;margin-bottom:14px;display:block;padding-bottom:8px;position:relative}
+.eyebrow{color:#c8a840;font-size:11px;letter-spacing:4px;text-transform:uppercase;margin-bottom:14px;display:block;padding-bottom:8px;position:relative}
 .eyebrow::after{content:'';position:absolute;bottom:0;left:0;width:20px;height:1px;background:#c8a840}
 .mono{font-family:'IBM Plex Mono',monospace;letter-spacing:-0.3px}
 .btn-gold{background:#c8a840;color:#08080f;border:none;border-radius:9px;padding:13px 22px;font-size:15px;font-weight:bold;cursor:pointer;transition:opacity .15s}
@@ -62,7 +75,9 @@ body.no-posters .poster{display:none}
    its label drops below it. */
 .top4-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .top4-grid .card{padding:14px 13px}
-.top4-grid .stat-lbl{letter-spacing:1.2px!important}
+.stat-lbl{letter-spacing:1.4px!important}
+.top4-grid .stat-lbl{font-size:10px!important;letter-spacing:.3px!important}
+.top4-grid .stat-lbl+span{font-size:10px!important}
 .top4-grid .card-score{font-size:16px!important}
 @media(max-width:900px){.top4-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top4-grid .card{padding:18px 20px}}
 .also-chip{background:#0d0d1a;border:1px solid #1c1c2c;border-radius:8px;padding:8px 14px;display:inline-flex;gap:10px;align-items:center;font:inherit;cursor:pointer;transition:border-color .15s}
@@ -159,8 +174,9 @@ body.no-posters .poster{display:none}
 .wr-pad>:nth-child(2){animation-delay:.12s}.wr-pad>:nth-child(3){animation-delay:.24s}.wr-pad>:nth-child(4){animation-delay:.4s}.wr-pad>:nth-child(n+5){animation-delay:.6s}
 @keyframes wrUp{from{opacity:0;transform:translateY(3cqh)}}
 .wr-in p,.wr-in .wr-v{text-wrap:pretty}
-/* A scene is laid out at least 600px tall; a shorter screen gets it scaled to fit (see fitWrapped) */
-.wr-stage.fit .wr-in{transform:scale(var(--wr-k));transform-origin:0 0}
+/* A scene is laid out at least 600px tall; a shorter screen gets it scaled to fit
+   (see fitWrapped). Out of the flow, so only its scaled size counts and it scrolls just when that is too tall */
+.wr-stage.fit .wr-in{position:absolute;top:0;left:0;transform:scale(var(--wr-k));transform-origin:0 0}
 .wr-in p{font-size:clamp(14px,3.7cqw,17px);line-height:1.5;margin-top:1.8cqh}
 .wr-pills{display:flex;flex-wrap:wrap;gap:9px;margin-top:3.4cqh}
 .wr-pill{border:1.5px solid currentColor;background:none;color:inherit;border-radius:100px;padding:10px 17px;font:15px Georgia,serif;cursor:pointer}
@@ -343,11 +359,12 @@ body.no-posters .poster{display:none}
 .wr-halves .wr-t{line-height:.9;margin:1cqh 0}
 .wr-amp{position:absolute;left:50%;top:50%;width:26cqw;height:26cqw;margin:-13cqw 0 0 -13cqw;border-radius:50%;background:#f3b61f;color:#1b1206;display:grid;place-items:center;font:italic 700 15cqw/1 'Playfair Display',Georgia,serif;z-index:1;animation:wrPop .5s .6s both}
 .wr-shelf{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:8px;margin-top:2cqh}
-.wr-shelf>span{animation:wrPop .4s both;display:flex}.wr-shelf .wr-po{height:var(--h)}
+.wr-shelf>span{animation:wrPop .4s both;display:flex}/* three 2:3 posters and their gaps fit the width too, inside .wr-pad's 24px */.wr-shelf .wr-po{height:min(var(--h),calc((100cqw - 64px)/2))}
 .wr-row>i{width:62px;text-align:right;font-style:normal;white-space:nowrap}.wr-row>i em{font-size:27px}
 .wr-swap>div:first-child:not(:last-child){padding-bottom:16px}.wr-swap>div:last-child:not(:first-child){padding-top:16px}
 .wr-three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1.4cqh}
 .wr-three>span{min-width:0}.wr-three .wr-po{display:flex;height:21cqh;max-width:100%}
+/* both halves of a short screen: what's left beside a heading, a source and two-line titles */.wr-swap .wr-three .wr-po{height:min(21cqh,50cqh - 194px)}
 .wr-three small{display:block;font:15px/1.15 'League Gothic','Arial Narrow',Impact,sans-serif;font-size:clamp(15px,4.4cqw,20px);text-transform:uppercase;margin-top:6px}
 /* Every month there's been */
 .wr-heat{display:grid;grid-template-columns:auto repeat(12,1fr);gap:3px;margin-top:2.4cqh;align-items:center;text-align:center}
@@ -421,9 +438,18 @@ body.no-posters .poster{display:none}
 @media(max-width:640px){
   .nav-inner{height:auto;padding:8px 12px;gap:6px}
   .nav-inner>div:first-child{width:100%;font-size:12px}
-  .nav-tab{padding:5px 10px;font-size:11px}
-  .btn-sm{padding:5px 10px;font-size:11px}
+  .nav-tab{padding:9px 9px;font-size:12px}
+  /* Stuck in place, the whole bar took a quarter of a phone. With the boxes around
+     them gone the tabs stick to the page by themselves, and the name and the
+     buttons scroll away. */
+  #page-results .nav,#page-results .nav-inner{display:contents}
+  #page-results .nav-inner>*{background:#06060f}
+  #page-results .nav-inner>div:first-child{border:0!important;margin:0!important;padding:10px 12px 4px!important}
+  #page-results .nav-tabs{position:sticky;top:0;z-index:100;padding:0 6px;gap:0}
+  #page-results .nav-actions{padding:8px 12px 10px;border-bottom:1px solid #151525}
+  .nav-actions .btn-sm{min-height:36px}
   .btn-gold{padding:11px 16px;font-size:14px}
+  .btn-sm{padding:7px 11px;font-size:12px}
   .dir-grid{grid-template-columns:1fr}
   .top4-grid{grid-template-columns:1fr}
   .slider-group{min-width:calc(50% - 10px)}
@@ -440,7 +466,7 @@ body.no-posters .poster{display:none}
 <!-- ══════════════════════════════════ UPLOAD -->
 <div id="page-upload" class="page active">
   <div style="text-align:center;padding:52px 20px 36px;border-bottom:1px solid #181828">
-    <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:4px;color:#777787;text-transform:uppercase;margin-bottom:18px">Your Cinema &nbsp;◆&nbsp; Letterboxd Analysis</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:4px;color:#8c8ca2;text-transform:uppercase;margin-bottom:18px">Your Cinema &nbsp;◆&nbsp; Letterboxd Analysis</div>
     <div style="height:1px;background:linear-gradient(90deg,transparent,#252535,transparent);max-width:320px;margin:0 auto 28px"></div>
     <div class="eyebrow" style="display:inline-block">Crew &amp; Cast</div>
     <h1 style="font-family:'Playfair Display',Georgia,serif;font-size:clamp(32px,7vw,64px);font-weight:900;margin:10px 0 12px;line-height:1.05;color:#f0e8d8">
@@ -526,9 +552,9 @@ body.no-posters .poster{display:none}
     <div class="nav-inner">
       <div style="flex-shrink:0;border-right:1px solid #1e1e2e;padding-right:14px;margin-right:4px">
         <!-- The name lives here now, editable in place — the separate "What's your name?" screen is gone -->
-        <button id="nav-title" type="button" onclick="editName()" title="Click to change the name on your mountain" aria-label="Change the name on your mountain" style="background:none;border:none;padding:0;cursor:pointer;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#c8a840">My Mount Rushmore <span aria-hidden="true" style="opacity:.55">✎</span></button>
+        <button id="nav-title" type="button" onclick="editName()" title="Click to change the name on your mountain" aria-label="Change the name on your mountain" style="background:none;border:none;padding:0;cursor:pointer;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c8a840">My Mount Rushmore <span aria-hidden="true" style="opacity:.55">✎</span></button>
         <input id="nav-name-input" class="input-field" aria-label="Your first name" placeholder="Your name" maxlength="40" style="display:none;padding:4px 8px;font-size:12px;width:150px" onkeydown="if(event.key==='Enter')commitName();if(event.key==='Escape')commitName(true)" onblur="commitName()"/>
-        <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:#777787;text-transform:uppercase;margin-top:1px">of Cinema</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;color:#8c8ca2;text-transform:uppercase;margin-top:1px">of Cinema</div>
       </div>
       <div class="nav-tabs" role="tablist" aria-label="Results sections" onkeydown="onTabKey(event)">
         <button class="nav-tab active" role="tab" aria-selected="true" aria-controls="cat-directors" id="tab-btn-directors" onclick="switchCat('directors')">🎬 Directors</button>
@@ -617,11 +643,11 @@ body.no-posters .poster{display:none}
   <div id="genre-strip" style="display:none;background:#080810;border-bottom:1px solid #111120;padding:14px 0">
     <div class="wrap">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Top Genres</span>
+        <span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Top Genres</span>
         <div id="genre-chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Decades</span>
+        <span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Decades</span>
         <div id="decade-chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
     </div>
@@ -1206,7 +1232,9 @@ function parseLetterboxdCSV(text){
     if(!name||!year) continue;
     // Dated rows carry their date so a viewing logged in two files counts once
     const date=dateI>=0?(c[dateI]||'').trim():'';
-    films.push(DIARY_DATE_RE.test(date)?{name,year,rating,rewatch,date}:{name,year,rating,rewatch});
+    // A review can carry no date. It is still one sitting's rating rather than the
+    // film's current one, which only ratings.csv holds (see consolidateFilms).
+    films.push(DIARY_DATE_RE.test(date)?{name,year,rating,rewatch,date}:dateI>=0?{name,year,rating,rewatch,log:true}:{name,year,rating,rewatch});
   }
   return films;
 }
@@ -1435,8 +1463,8 @@ function sanitizeFilmData(raw){
 // One record per film. Two rules that used to be wrong:
 //   rating   — the *current* rating wins, not the highest ever given. ratings.csv
 //              holds the current value (its rows are undated), so it takes
-//              precedence; after that the most recent dated diary rating; the
-//              maximum only for rows that carry neither.
+//              precedence; after that the most recent dated diary rating; then a
+//              review with no date; the maximum only for rows that carry none.
 //   rewatches— a second dated sitting is a rewatch whether or not the tick was
 //              set. Letterboxd only flags what you remember to tick, and the
 //              History tab already counted repeat entries as revisits, so the
@@ -1446,16 +1474,16 @@ function consolidateFilms(rawFilms){
   for(const f of rawFilms){
     const k=f.name+'||'+f.year;
     let m=map[k];
-    if(!m) m=map[k]={name:f.name,year:f.year,rating:0,_max:0,_cur:null,_lastDate:'',_last:0,_ticked:0,_dated:0};
+    if(!m) m=map[k]={name:f.name,year:f.year,rating:0,_max:0,_cur:null,_lastDate:'',_last:0,_undated:0,_ticked:0,_dated:0};
     if(f.rating>m._max) m._max=f.rating;
     if(f.date){
       m._dated++;
       if(f.rating>0&&f.date>=m._lastDate){ m._lastDate=f.date; m._last=f.rating; }
-    } else if(f.rating>0) m._cur=f.rating;
+    } else if(f.rating>0){ if(f.log) m._undated=f.rating; else m._cur=f.rating; }
     if(f.rewatch) m._ticked++;
   }
   return Object.values(map).map(m=>({name:m.name,year:m.year,
-    rating:m._cur!=null?m._cur:m._last||m._max,
+    rating:m._cur!=null?m._cur:m._last||m._undated||m._max,
     rewatchCount:Math.max(m._ticked,m._dated-1,0)}));
 }
 
@@ -1883,10 +1911,17 @@ function rematchSaved(){
   }
   return n;
 }
+// Searches, "Show all" and picked views belong to the library they were set on
+function resetListViews(){
+  STATE._filmsShowAll=false; STATE._filmsSearch=''; STATE._filmsHitsFor=''; STATE._ownedShowAll=false;
+  STATE._rtCat=null; STATE._exploreView=null; STATE._top500View=null; STATE._top500ShowAll=false;
+  _catUI={};
+}
 function applySavedData(d){
   if(!d||typeof d!=='object') throw new Error('Invalid cache file.');
   // v11 saves leave the scored lists out when they carry films and filmData
   if(!d.version||!(d.directors||(d.films&&d.filmData))) throw new Error('Invalid cache file.');
+  resetListViews();
   STATE.userName=typeof d.userName==='string'?d.userName.slice(0,40):'';
   STATE.lbUser=cleanLbUser(d.lbUser); STATE.lbSyncedAt=Number.isFinite(d.lbSyncedAt)?d.lbSyncedAt:0; STATE._lbSync=null;
   STATE.genres=d.genres||[];
@@ -2227,7 +2262,7 @@ async function startAnalysis(){
     STATE._missList=misses.map(f=>({name:f.name,year:f.year})); STATE._dbMisses=misses.length;
     STATE._totalFilms=films.length; STATE._filmData=filmData; STATE._films=films;
     STATE._activeGenre=null; STATE._activeDecade=null; STATE._byDirAll=null;
-    STATE._filmsShowAll=false; STATE._filmsSearch='';
+    resetListViews();
     clearWatchlist();
 
     upd(80,'Calculating scores…');
@@ -2419,7 +2454,7 @@ function resetApp(){
   STATE.hiddenPeople={directors:[],writers:[],actors:[]}; STATE._favorites=[]; STATE._liked=[]; STATE._crowns={}; STATE._bets={}; STATE._reviews=[];
   STATE.lbUser='';STATE.lbSyncedAt=0;STATE._lbSync=null;_lbSyncRun++;renderLbSync();
   clearWatchlist();resetProviders();STATE.recSource='directors';invalidateCoverage();resetSettings();
-  _catUI={}; _dirtyPanels.clear();
+  resetListViews(); _dirtyPanels.clear();
   document.getElementById('file-input').value='';
   document.getElementById('drop-label').textContent='Drop your Letterboxd export here or click to browse';
   switchCat('directors'); showPage('page-upload'); renderResumeCard();
@@ -2561,14 +2596,16 @@ async function resumeSession(){
 // Upload the export once; after that, films logged since are read from the
 // member's public diary feed. Letterboxd sends no CORS header, so the feed goes
 // through a small Worker (worker/letterboxd-rss.js) that returns only the diary
-// fields. The feed holds the 50 most recent diary entries and does not page, so
-// when none of those 50 is already known there may be more behind them — that
+// fields. The feed holds the most recent diary entries and does not page, so
+// when none of them is already known there may be more behind them — that
 // asks for a fresh export rather than leaving a hole in the history.
-// The feed only carries diary entries: films marked watched or rated without a
-// log, re-ratings of old films and deletions still need an export.
+// A log you go back and edit (its rating, rewatch tick or date) is picked up for
+// as long as it stays in the feed. The feed only carries diary entries: films
+// marked watched or rated without a log, edits to older logs and deletions still
+// need an export.
 // Empty turns the feature off. connect-src in the CSP must list this origin.
 let LB_PROXY='https://lb-rss.andrewpappas99.workers.dev';
-const LB_FEED_MAX=50;
+const LB_FEED_MAX=10;   // was 50 until late 2026; a feed this long may have more behind it
 const LB_USER_RE=/^[A-Za-z0-9_]{1,40}$/;
 const LB_NOLINK_KEY='cmr_lb_nolink';
 const LB_RECHECK_MS=30*60*1000;   // a tab left open re-checks when it comes back into view
@@ -2589,29 +2626,81 @@ const feedTitle=n=>normTitle(String(n).replace(/['’‘`]/g,''));
 // Which feed entries are new to this diary, and whether the feed reaches back far
 // enough to trust. Matched on date, title and year, with the title normalised so
 // a punctuation change on Letterboxd's side doesn't read as a second viewing.
-// The feed holds the LB_FEED_MAX most recent diary entries, with any list updates
-// on top of those (checked 2026-10-13: 63 items, 50 of them diary entries), so the
-// diary entries alone say whether it is full.
+// The feed holds the most recent diary entries, latest watched first, with any
+// list updates on top of those, so the diary entries alone say whether it is full.
+// Letterboxd cut it from 50 to LB_FEED_MAX (checked 2026-12-22 on five members:
+// 10 diary entries each).
+// `changed` lists the known logs that no longer say what was saved: {was,date,rating,rewatch}.
 function planFeedMerge(entries,diary){
   const key=(date,name,year)=>date+'|'+feedTitle(name)+'|'+year;
-  const known=new Set((diary||[]).map(r=>key(r.date,r.name,r.year)));
+  const known=new Map((diary||[]).map(r=>[key(r.date,r.name,r.year),r]));
   const valid=(Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e.title==='string'&&e.title.trim()
     &&DIARY_DATE_RE.test(String(e.date||''))&&Number.isFinite(e.year));
-  const fresh=[], seen=new Set();
-  let overlap=false;
+  // The diary keeps one row per film per day, so two logs on one day are read together
+  const feed=new Map();
   for(const e of valid){
-    const k=key(e.date,e.title,e.year);
-    if(known.has(k)){ overlap=true; continue; }
-    if(seen.has(k)) continue;
-    seen.add(k);
-    const r=Number(e.rating);
-    fresh.push({title:e.title.trim().slice(0,200),year:e.year,date:e.date,
-      rating:r>0&&r<=5?r:0,rewatch:!!e.rewatch});
+    const k=key(e.date,e.title,e.year), r=Number(e.rating);
+    if(!feed.has(k)) feed.set(k,[]);
+    feed.get(k).push({title:e.title.trim().slice(0,200),year:e.year,date:e.date,rating:r>0&&r<=5?r:0,rewatch:!!e.rewatch});
+  }
+  let fresh=[], changed=[], overlap=false;
+  for(const [k,logs] of feed){
+    const was=known.get(k);
+    if(!was){ fresh.push(logs[0]); continue; }
+    overlap=true;
+    const same=logs.find(l=>l.rating===(was.rating||0)), now=same||logs.find(l=>l.rating>0)||logs[0];
+    const rewatch=logs.some(l=>l.rewatch);
+    if(!same||rewatch!==!!was.rewatch) changed.push({was,date:was.date,rating:now.rating,rewatch});
   }
   // A full feed sharing nothing with what's stored may have more behind it
   const gap=!overlap&&valid.length>=LB_FEED_MAX;
+  // A log given another date would read as a second viewing. The feed holds every
+  // log after its oldest one, so a saved log in that stretch which the feed no
+  // longer has, beside a new one of the same film, is the same log moved.
+  const oldest=valid.reduce((m,e)=>!m||e.date<m?e.date:m,'');
+  const film=(name,year)=>feedTitle(name)+'|'+year, gone=new Map();
+  for(const [k,r] of known) if(r.date>oldest&&!feed.has(k)) gone.set(film(r.name,r.year),r);
+  if(!gap&&gone.size) fresh=fresh.filter(e=>{
+    const was=gone.get(film(e.title,e.year));
+    if(!was) return true;
+    gone.delete(film(e.title,e.year));
+    changed.push({was,date:e.date,rating:e.rating,rewatch:e.rewatch});
+    return false;
+  });
   fresh.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  return {added:gap?[]:fresh,gap};
+  return {added:gap?[]:fresh,changed,gap,reach:valid.length};
+}
+
+// Brings saved logs into line with ones edited on Letterboxd. The film's own rating
+// follows only when the log is the latest rated one, as consolidateFilms would have
+// it: re-rating an older sitting doesn't change what you think of the film now.
+// Returns what changed, for the strip to say.
+function applyFeedChanges(changed){
+  const films=new Map(STATE._films.map(f=>[f.name+'||'+f.year,f])), out=[];
+  const again=rows=>Math.max(rows.filter(r=>r.rewatch).length,rows.length-1,0);
+  const latest=rows=>rows.reduce((a,r)=>r.rating>0&&(!a||r.date>=a.date)?r:a,null);
+  for(const c of changed||[]){
+    const row=STATE._diary.find(r=>r.date===c.was.date&&r.name===c.was.name&&r.year===c.was.year);
+    if(!row) continue;
+    const k=row.name+'||'+row.year, f=films.get(k), was={rating:row.rating||0,rewatch:!!row.rewatch,date:row.date};
+    const rows=STATE._diary.filter(r=>r.name===row.name&&r.year===row.year);
+    const ledBefore=latest(rows)===row, counted=again(rows);
+    row.rating=c.rating; row.rewatch=c.rewatch;
+    if(c.date!==was.date){
+      row.date=c.date;
+      for(const v of STATE._reviews||[]) if(v.name===row.name&&v.year===row.year&&v.date===was.date) v.date=c.date;
+    }
+    if(f&&c.rating!==was.rating){
+      const now=latest(rows);
+      if(c.rating>0){ if(now===row){ f.rating=c.rating; if(!STATE._ratedOn[k]) STATE._ratedOn[k]=row.date; } }
+      else if(ledBefore&&f.rating===was.rating) f.rating=now?now.rating:0;
+    }
+    // A count the diary alone doesn't explain (ticks on undated rows) is only ever raised
+    if(f) f.rewatchCount=(f.rewatchCount||0)===counted?again(rows):Math.max(f.rewatchCount||0,again(rows));
+    out.push({title:row.name,was,rating:row.rating,rewatch:row.rewatch,date:row.date});
+  }
+  STATE._diary=dedupeDiary(STATE._diary);
+  return out;
 }
 
 // Folds new diary entries into the library the way consolidateFilms would have
@@ -2666,19 +2755,20 @@ async function syncLetterboxd(opts){
   }
   const plan=planFeedMerge(body.entries,STATE._diary);
   STATE.lbSyncedAt=Date.now();
-  if(plan.gap){ STATE._lbSync={state:'gap'}; renderLbSync(); schedulePersist(); return; }
-  if(!plan.added.length){
+  if(plan.gap){ STATE._lbSync={state:'gap',reach:plan.reach}; renderLbSync(); schedulePersist(); return; }
+  if(!plan.added.length&&!plan.changed.length){
     STATE._lbSync=null; renderLbSync(); schedulePersist();
     if(opts&&opts.manual) showToast('Up to date with your Letterboxd diary');
     return;
   }
-  if(!_tailDone){ await loadDBTail(); if(stale()) return; }
+  if(plan.added.length&&!_tailDone){ await loadDBTail(); if(stale()) return; }
+  const changed=applyFeedChanges(plan.changed);   // before the new logs, whose ratings are later still
   const newFilms=applyFeedEntries(plan.added);
   const {filmData,misses,todo}=lookupFilmsInDB(newFilms);
   Object.assign(STATE._filmData,filmData);
   for(const m of misses) STATE._missList.push({name:m.name,year:m.year});
   STATE._dbMisses=STATE._missList.length;
-  STATE._lbSync={state:'added',entries:plan.added,newFilms:newFilms.length};
+  STATE._lbSync={state:'added',entries:plan.added,newFilms:newFilms.length,changed};
   const y=window.scrollY;
   rescoreFromState(); invalidateCoverage(); renderResults();   // renderResults persists
   window.scrollTo(0,y);
@@ -2702,6 +2792,14 @@ function linkLetterboxd(){
   syncLetterboxd({manual:true});
 }
 
+// "Heat ★3.5 → ★4", for the strip under the header
+function lbChangeText(c){
+  const what=[];
+  if(c.rating!==c.was.rating) what.push(!c.rating?'rating removed':c.was.rating?`★${c.was.rating} → ★${c.rating}`:`now ★${c.rating}`);
+  if(c.date!==c.was.date) what.push('moved to '+c.date);
+  if(c.rewatch!==c.was.rewatch) what.push(c.rewatch?'now a rewatch':'no longer a rewatch');
+  return `<i style="color:#c8c0ae">${esc(c.title)}</i> ${esc(what.join(', '))}`;
+}
 function renderLbSync(){
   const el=document.getElementById('lb-sync');
   if(!el) return;
@@ -2711,15 +2809,17 @@ function renderLbSync(){
   let html='';
   if(!LB_PROXY||!(STATE._diary||[]).length||!STATE._films) html='';
   else if(s&&s.state==='checking')
-    html=bar(`<span class="spinner" style="width:12px;height:12px;border-width:2px;margin:0"></span> Checking letterboxd.com/${user} for films logged since this was saved…`);
+    html=bar(`<span class="spinner" style="width:12px;height:12px;border-width:2px;margin:0"></span> Checking letterboxd.com/${user} for new logs and changed ratings…`);
   else if(s&&s.state==='added'){
-    const n=s.entries.length;
+    const n=s.entries.length, ch=s.changed||[];
     const names=[...new Set(s.entries.map(e=>e.title))];
     const list=names.slice(0,4).map(t=>`<i style="color:#c8c0ae">${esc(t)}</i>`).join(', ')+(names.length>4?` and ${names.length-4} more`:'');
-    html=bar(`<span style="color:#c8a840">✓</span><span style="flex:1;min-width:0">Added ${n} new diary entr${n!==1?'ies':'y'} from Letterboxd: ${list}.${s.newFilms?` ${s.newFilms} new to your library.`:''} Scores updated.</span>${close}`);
+    const said=[n?`Added ${n} new diary entr${n!==1?'ies':'y'} from Letterboxd: ${list}.${s.newFilms?` ${s.newFilms} new to your library.`:''}`:'',
+      ch.length?`Updated ${ch.length} log${ch.length!==1?'s':''} you changed on Letterboxd: ${ch.slice(0,4).map(lbChangeText).join('; ')}${ch.length>4?` and ${ch.length-4} more`:''}.`:''].filter(Boolean).join(' ');
+    html=bar(`<span style="color:#c8a840">✓</span><span style="flex:1;min-width:0">${said} Scores updated.</span>${close}`);
   }
   else if(s&&s.state==='gap')
-    html=bar(`<span style="flex:1;min-width:0">You’ve logged more than ${LB_FEED_MAX} films since this was saved. Letterboxd’s feed only reaches back ${LB_FEED_MAX}, so upload a fresh export to catch up.</span>
+    html=bar(`<span style="flex:1;min-width:0">None of your last ${s.reach||LB_FEED_MAX} logs on Letterboxd are saved here. That’s as far back as this page can see, so upload a fresh export to catch up without missing any.</span>
       <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener" style="color:#c8a840">Get the export ↗</a>
       <button type="button" class="btn-gold btn-sm" style="padding:2px 10px;font-size:11px" onclick="resetApp()">Upload it</button>${close}`,'warn');
   else if((s&&s.state==='no-user')||(!STATE.lbUser&&!lbNoLink()))
@@ -3377,7 +3477,7 @@ function completeBadgeHTML(d){
   const tip=d.completeExact
     ? `You've seen every feature ${d.name} has directed, per TMDB.`
     : `You've seen every feature the built-in database lists for ${d.name}. That list is only their best-known work — open the filmography bar and fetch the exact list to confirm.`;
-  return `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:#4a9a6a14;border:1px solid #4a9a6a44;color:#6fbf8f;border-radius:20px;padding:1px 8px;font-size:10px;white-space:nowrap">🏁 ${d.completeExact?'':'≈ '}100%</span>`;
+  return `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:#4a9a6a14;border:1px solid #4a9a6a44;color:#6fbf8f;border-radius:20px;padding:1px 8px;font-size:11px;white-space:nowrap">🏁 ${d.completeExact?'':'≈ '}100%</span>`;
 }
 
 // ─── Time left in a filmography ───────────────────────────────────────────────
@@ -3403,8 +3503,8 @@ function fmtDuration(mins){
 
 function coverageInnerHTML(name,ac){
   const row=(right,pct)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:8px;margin-bottom:3px;gap:8px">
-      <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Filmography</span>
-      <span style="color:#a0a0b4;font-size:9px;white-space:nowrap">${right}</span>
+      <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Filmography</span>
+      <span style="color:#a0a0b4;font-size:11px;white-space:nowrap">${right}</span>
     </div>
     <div style="height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden">
       <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${ac}88,${ac});border-radius:2px;transition:width .3s ease"></div>
@@ -3452,7 +3552,7 @@ function renderFilmogModal(){
     ? (a,b)=>((b.va||0)-(a.va||0))||(a.y-b.y)
     : (a,b)=>(a.y-b.y)||String(a.title).localeCompare(String(b.title)));
   const rtCell=f=>`<span class="mono" style="color:#7d7d94;font-size:11px;flex-shrink:0;width:52px;text-align:right">${f.rt>0?fmtDuration(f.rt):'—'}</span>`;
-  const sortBtn=(k,label)=>`<button type="button" onclick="setFilmogSort('${k}')" aria-pressed="${sortBy===k}" style="background:${sortBy===k?'#1c1c30':'none'};border:1px solid ${sortBy===k?'#3a3a52':'#1e1e2e'};color:${sortBy===k?'#f0e8d8':'#8c8ca2'};border-radius:6px;padding:2px 8px;font-family:inherit;font-size:10px;cursor:pointer">${label}</button>`;
+  const sortBtn=(k,label)=>`<button type="button" onclick="setFilmogSort('${k}')" aria-pressed="${sortBy===k}" style="background:${sortBy===k?'#1c1c30':'none'};border:1px solid ${sortBy===k?'#3a3a52':'#1e1e2e'};color:${sortBy===k?'#f0e8d8':'#8c8ca2'};border-radius:6px;padding:2px 8px;font-family:inherit;font-size:11px;cursor:pointer">${label}</button>`;
   // Hours to completion: the headline number people actually plan around
   const left=hoursToComplete(cov);
   const timeLeft=left?`<span title="${esc(left.unknown
@@ -3533,19 +3633,19 @@ function signed(v){ v=Number(v)||0; return (v<0?'−':'+')+Math.abs(v).toFixed(2
 function cardFilms(d){ return [...d.topFilms,...d.films.filter(f=>f.rating===0)].slice(0,3); }
 // `showPosters` is decided once per grid of cards, so the cards line up with each other.
 function personCardHTML(d,rank,cat,showPosters){
-  const ac=rank<=4?RANK_COLORS[rank-1]:'#557799';
+  const ac=rank<=4?RANK_COLORS[rank-1]:'#7f9fc2';
   const displayFilms=cardFilms(d);
   const sp=showPosters!==undefined?showPosters:anyPoster(displayFilms,filmPosterOf);
   let topFilms='';
   for(const f of displayFilms){
-    const label=f.rating>0?`<span style="color:${ac};font-size:10px;margin-left:8px;flex-shrink:0">${starsText(f.rating)}</span>`:`<span style="color:#7d7d94;font-size:10px;margin-left:8px;flex-shrink:0">watched</span>`;
+    const label=f.rating>0?`<span style="color:${ac};font-size:11px;margin-left:8px;flex-shrink:0">${starsText(f.rating)}</span>`:`<span style="color:#7d7d94;font-size:11px;margin-left:8px;flex-shrink:0">watched</span>`;
     topFilms+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">${posterHTML(filmPosterOf(f),f.name,22,sp)}<span style="color:#c8c0ae;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(f.name)}</span>${label}</div>`;
   }
   return `<div class="card" style="border:1px solid ${ac}28">
     <div style="position:absolute;top:0;left:10%;right:10%;height:2px;background:linear-gradient(90deg,transparent,${ac}aa,transparent)"></div>
     <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
       <div style="flex-shrink:0;border-right:1px solid ${ac}22;padding-right:10px;min-width:38px;text-align:center">
-        <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:${ac}88;line-height:1">No.</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${ac};line-height:1">No.</div>
         <div style="font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:26px;line-height:1;color:${ac};margin-top:1px">${rank}</div>
       </div>
       <div style="min-width:0;flex:1"><div style="color:#f0e8d8;font-size:14px;font-weight:bold;line-height:1.3">${personLinkHTML(d.name,`<span class="person-name">${esc(d.name)}</span>`)}</div>
@@ -3554,12 +3654,12 @@ function personCardHTML(d,rank,cat,showPosters){
     </div>
     <div style="margin-bottom:12px;display:flex;flex-direction:column;gap:8px">
       <div>
-        <div class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Avg Rating</div>${pipsHTML(d.avgRating,ac)}
+        <div class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Avg Rating</div>${pipsHTML(d.avgRating,ac)}
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:8px;margin-bottom:3px">
-          <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Volume × Quality</span>
-          <span style="color:#a0a0b4;font-size:9px">${d.ratedCount} rated · ★${d.avgRating.toFixed(2)}</span>
+          <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Volume × Quality</span>
+          <span style="color:#a0a0b4;font-size:11px">${d.ratedCount} rated · ★${d.avgRating.toFixed(2)}</span>
         </div>
         <div style="height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden">
           <div style="height:100%;width:${Math.round((d.logVQNorm||0)*100)}%;background:linear-gradient(90deg,${ac}88,${ac});border-radius:2px"></div>
@@ -3567,8 +3667,8 @@ function personCardHTML(d,rank,cat,showPosters){
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:8px;margin-bottom:3px">
-          <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Vs the Crowd</span>
-          <span style="color:#a0a0b4;font-size:9px">${d.hasCommunity?signed(d.affinityDelta)+'★ vs audience':'no audience data'}</span>
+          <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Vs the Crowd</span>
+          <span style="color:#a0a0b4;font-size:11px">${d.hasCommunity?signed(d.affinityDelta)+'★ vs audience':'no audience data'}</span>
         </div>
         <div style="height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden">
           <div style="height:100%;width:${Math.round((d.crowdScore||0)*100)}%;background:linear-gradient(90deg,#c8a84088,#c8a840);border-radius:2px"></div>
@@ -3576,8 +3676,8 @@ function personCardHTML(d,rank,cat,showPosters){
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:8px;margin-bottom:3px">
-          <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Vs Your Average</span>
-          <span style="color:#a0a0b4;font-size:9px">${signed(d.lift)}★ vs your ★${(d.lift!=null&&d.avgRating-d.lift||0).toFixed(2)}</span>
+          <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Vs Your Average</span>
+          <span style="color:#a0a0b4;font-size:11px">${signed(d.lift)}★ vs your ★${(d.lift!=null&&d.avgRating-d.lift||0).toFixed(2)}</span>
         </div>
         <div style="height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden">
           <div style="height:100%;width:${Math.round((d.liftScore||0)*100)}%;background:linear-gradient(90deg,${ac}88,${ac});border-radius:2px"></div>
@@ -3585,8 +3685,8 @@ function personCardHTML(d,rank,cat,showPosters){
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:8px;margin-bottom:3px">
-          <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Peak</span>
-          <span style="color:#a0a0b4;font-size:9px">top ${Math.min(3,d.ratedCount)||0} · ★${(d.top3Avg||0).toFixed(2)}</span>
+          <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Peak</span>
+          <span style="color:#a0a0b4;font-size:11px">top ${Math.min(3,d.ratedCount)||0} · ★${(d.top3Avg||0).toFixed(2)}</span>
         </div>
         <div style="height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden">
           <div style="height:100%;width:${Math.round((d.peakScore||0)*100)}%;background:linear-gradient(90deg,#c8a84088,#c8a840);border-radius:2px"></div>
@@ -3594,8 +3694,8 @@ function personCardHTML(d,rank,cat,showPosters){
       </div>
       ${cat==='directors'?`<div class="cov-block" data-person="${esc(d.name)}" data-ac="${ac}">${coverageInnerHTML(d.name,ac)}</div>`:''}
     </div>
-    ${d.topFilms.length?`<div><div class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Best Films</div>${topFilms}</div>`:''}
-    <div style="text-align:right;margin-top:8px"><button type="button" onclick="hidePerson('${cat}',${esc(JSON.stringify(d.name))})" title="${esc('Leave '+d.name+' off your '+CAT_LABELS[cat]+' Rushmore. Their other tabs are unaffected.')}" style="background:none;border:none;color:#6d6d84;font-family:inherit;font-size:10px;cursor:pointer;padding:2px 0">Hide from ${esc(CAT_LABELS[cat])}</button></div>
+    ${d.topFilms.length?`<div><div class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Best Films</div>${topFilms}</div>`:''}
+    <div style="text-align:right;margin-top:8px"><button type="button" onclick="hidePerson('${cat}',${esc(JSON.stringify(d.name))})" title="${esc('Leave '+d.name+' off your '+CAT_LABELS[cat]+' Rushmore. Their other tabs are unaffected.')}" style="background:none;border:none;color:#8080a0;font-family:inherit;font-size:11px;cursor:pointer;padding:2px 0">Hide from ${esc(CAT_LABELS[cat])}</button></div>
   </div>`;
 }
 
@@ -3618,7 +3718,7 @@ function renderCategoryPanel(cat){
 
   const top4Posters=anyPoster(top4.flatMap(cardFilms),filmPosterOf);
   const top4CardsHTML=top4.map((d,i)=>personCardHTML(d,i+1,cat,top4Posters)).join('');
-  const alsoHTML=data.slice(4,14).map((d,i)=>`<button type="button" class="also-chip" onclick="openPersonModal(${esc(JSON.stringify(d.name))})" aria-label="${esc('#'+(i+5)+' '+d.name+' — your films with them')}"><span style="color:#7d7d94;font-size:11px;font-family:'IBM Plex Mono',monospace">#${i+5}</span><span style="color:#b8b0a0;font-size:13px">${esc(d.name)}</span><span style="color:#c8a84077;font-size:11px;font-family:'IBM Plex Mono',monospace">${(d.score*100).toFixed(1)}</span></button>`).join('');
+  const alsoHTML=data.slice(4,14).map((d,i)=>`<button type="button" class="also-chip" onclick="openPersonModal(${esc(JSON.stringify(d.name))})" aria-label="${esc('#'+(i+5)+' '+d.name+' — your films with them')}"><span style="color:#7d7d94;font-size:11px;font-family:'IBM Plex Mono',monospace">#${i+5}</span><span style="color:#b8b0a0;font-size:13px">${esc(d.name)}</span><span style="color:#ab9038;font-size:11px;font-family:'IBM Plex Mono',monospace">${(d.score*100).toFixed(1)}</span></button>`).join('');
 
   return `
     <div style="margin-bottom:16px">
@@ -3627,12 +3727,12 @@ function renderCategoryPanel(cat){
     </div>
     <div id="svg-${cat}">${buildInlineSVG(top4,rushLabel)}</div>
     <div style="background:#0d0d1c;border:1px solid #1c1c2c;border-top:none;border-radius:0 0 12px 12px;padding:10px 20px;display:flex;gap:20px;flex-wrap:wrap;margin-bottom:22px">
-      <div style="font-size:11px"><span style="color:#a9a9bc">Volume × Quality</span><span style="color:#c8a84077;margin-left:5px">${Math.round(WEIGHTS.volume*100)}%</span></div>
-      <div style="font-size:11px"><span style="color:#a9a9bc">Vs the Crowd</span><span style="color:#c8a84077;margin-left:5px">${Math.round(WEIGHTS.crowd*100)}%</span></div>
-      <div style="font-size:11px"><span style="color:#a9a9bc">Vs Your Average</span><span style="color:#c8a84077;margin-left:5px">${Math.round(WEIGHTS.lift*100)}%</span></div>
-      <div style="font-size:11px"><span style="color:#a9a9bc">Peak</span><span style="color:#c8a84077;margin-left:5px">${Math.round(WEIGHTS.peak*100)}%</span></div>
-      <div style="font-size:11px"><span style="color:#a9a9bc">Rewatches</span><span style="color:#c8a84077;margin-left:5px">${Math.round(WEIGHTS.rewatches*100)}%</span></div>
-      <div style="font-size:11px"><span style="color:#a9a9bc">Min rated films</span><span style="color:#c8a84077;margin-left:5px">${MIN_FILMS}</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Volume × Quality</span><span style="color:#ab9038;margin-left:5px">${Math.round(WEIGHTS.volume*100)}%</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Vs the Crowd</span><span style="color:#ab9038;margin-left:5px">${Math.round(WEIGHTS.crowd*100)}%</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Vs Your Average</span><span style="color:#ab9038;margin-left:5px">${Math.round(WEIGHTS.lift*100)}%</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Peak</span><span style="color:#ab9038;margin-left:5px">${Math.round(WEIGHTS.peak*100)}%</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Rewatches</span><span style="color:#ab9038;margin-left:5px">${Math.round(WEIGHTS.rewatches*100)}%</span></div>
+      <div style="font-size:11px"><span style="color:#a9a9bc">Min rated films</span><span style="color:#ab9038;margin-left:5px">${MIN_FILMS}</span></div>
       ${cat==='writers'&&WRITERS_SKIP_DIRECTED?`<div style="font-size:11px;color:#c8a840" title="Change under ⚖ Settings">Skipping films they directed</div>`:''}
       ${cat==='directors'?`<div style="flex:1"></div>
       <button onclick="refineTopCoverage()" title="Fetch each director's full feature filmography from TMDB for exact coverage" style="background:none;border:1px solid #252535;border-radius:6px;padding:3px 10px;color:#a9a9bc;font-family:inherit;font-size:11px;cursor:pointer">⟳ Exact filmography</button>`:''}
@@ -3711,11 +3811,11 @@ function blindSpotsHTML(){
   if(!b.genres.length&&!b.decades.length) return '';
   const sp=anyPoster([...b.genres,...b.decades].flatMap(s=>s.unseen.slice(0,3)));
   const row=s=>`<div style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:10px;padding:12px 14px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><span style="color:#f0e8d8;font-size:13px;font-weight:bold">${esc(s.label)}</span><span class="mono" title="of the ${s.total} most popular" style="color:${s.pct<25?'#c85040':s.pct<50?'#c8a840':'#6fbf8f'};font-size:12px">${s.seen} / ${s.total}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><span style="color:#f0e8d8;font-size:13px;font-weight:bold">${esc(s.label)}</span><span class="mono" title="of the ${s.total} most popular" style="color:${s.pct<25?'#dd6a58':s.pct<50?'#c8a840':'#6fbf8f'};font-size:12px">${s.seen} / ${s.total}</span></div>
     <div style="height:3px;background:#1a1a2a;border-radius:2px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${s.pct}%;background:#c8a840;border-radius:2px"></div></div>
     <div style="display:flex;flex-direction:column;gap:5px">${s.unseen.slice(0,3).map(f=>`<div style="display:flex;gap:8px;align-items:center">${posterHTML(f.poster,f.title,22,sp)}<span style="color:#c8c0ae;font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.title)} <span style="color:#7d7d94">${f.y}</span></span>${justWatchLinkHTML(f.title,'#9a9ab4','small')}</div>`).join('')}</div>
   </div>`;
-  const grid=(title,list)=>list.length?`<div style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin:14px 0 8px">${title}</div>
+  const grid=(title,list)=>list.length?`<div style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin:14px 0 8px">${title}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">${list.slice(0,BLIND_SHOWN).map(row).join('')}</div>`:'';
   return `<div id="sec-blind">${grid('Genres',b.genres)}${grid('Decades',b.decades)}</div>`;
 }
@@ -3892,7 +3992,7 @@ function top500HTML(){
       :stream?`<div style="color:#7d7d94;font-size:13px;padding:30px 0">${awaiting.length?'Checking where they stream…':'None of the ones you haven’t seen is '+(servicesPhrase()||'streaming')+' right now.'}</div>`
       :'<div style="color:#7d7d94;font-size:13px;padding:30px 0">You\'ve seen every film on the list. 🏆</div>'}
     ${list.length>rows.length?`<button class="btn-ghost btn-sm" style="margin-top:14px" onclick="showAllTop500()">Show all ${list.length}</button>`:''}
-    <div style="color:#777787;font-size:11px;margin-top:16px">List as of ${LB_TOP_ASOF}. Seen means logged in your Letterboxd export or diary.</div>
+    <div style="color:#8c8ca2;font-size:11px;margin-top:16px">List as of ${LB_TOP_ASOF}. Seen means logged in your Letterboxd export or diary.</div>
   </div>${view==='unseen'?hiddenListHTML(keys):''}`;
 }
 
@@ -3962,7 +4062,7 @@ function justWatchURL(title){
 }
 function justWatchLinkHTML(title,col,size){
   const small=size==='small';
-  return `<a href="${esc(justWatchURL(title))}" target="_blank" rel="noopener noreferrer" title="${esc('Where to stream, rent or buy '+title)}" style="color:${col};font-size:${small?10:11}px;text-decoration:none;border-bottom:1px solid ${col}44;white-space:nowrap;flex-shrink:0">${small?'▶ Where to watch':'Where to watch · JustWatch →'}</a>`;
+  return `<a href="${esc(justWatchURL(title))}" target="_blank" rel="noopener noreferrer" title="${esc('Where to stream, rent or buy '+title)}" style="color:${col};font-size:11px;text-decoration:none;border-bottom:1px solid ${col}44;white-space:nowrap;flex-shrink:0">${small?'▶ Where to watch':'Where to watch · JustWatch →'}</a>`;
 }
 
 
@@ -4251,7 +4351,7 @@ function newlyStreamingHTML(r){
   const list=newlyStreaming(r.ranked);
   if(!list.length) return '';
   return `<div style="background:#0f1a14;border:1px solid #6fbf8f44;border-radius:10px;padding:12px 16px;margin-bottom:18px">
-    <div style="color:#6fbf8f;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px">🆕 Newly streaming${Object.keys(SERVICES).length?' on your services':''}</div>
+    <div style="color:#6fbf8f;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px">🆕 Newly streaming${Object.keys(SERVICES).length?' on your services':''}</div>
     ${list.map(n=>`<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 0">
       <span style="color:#f0e8d8;font-size:13px">${esc(n.x.f.name)}</span>
       <span class="mono" style="color:#7d7d94;font-size:11px">${Number.isFinite(n.x.f.year)?n.x.f.year:''}</span>
@@ -4363,7 +4463,7 @@ function renderServicesModal(){
     ${list.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px">${list.map(([id,e])=>`
       <label style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#111120;border:1px solid ${SERVICES[id]?'#6fbf8f55':'#1e1e2e'};border-radius:8px;cursor:pointer;color:#c8c0b0;font-size:13px">
         <input type="checkbox" ${SERVICES[id]?'checked':''} onchange="toggleService(${+id},${esc(JSON.stringify(e.name))},this.checked)" style="accent-color:#6fbf8f"/>
-        <span style="flex:1">${esc(e.name)}</span>${e.n?`<span class="mono" style="color:#7d7d94;font-size:10px">${e.n}</span>`:''}
+        <span style="flex:1">${esc(e.name)}</span>${e.n?`<span class="mono" style="color:#7d7d94;font-size:11px">${e.n}</span>`:''}
       </label>`).join('')}</div>`
       :`<div style="color:#7d7d94;font-size:13px">No services yet — they appear once streaming info has loaded for a few films.</div>`}
     <div style="color:#7d7d94;font-size:11px;margin-top:16px">Remembered in this browser. Streaming data from JustWatch, via TMDB.</div>`;
@@ -4849,8 +4949,8 @@ function setRecMode(mode){
 }
 
 function recCardHTML(r,i,gMean,showPosters){
-  const ac=r.dirRank&&r.dirRank<=4?RANK_COLORS[r.dirRank-1]:'#557799';
-  const chip=(txt,col,tip)=>`<span title="${esc(tip||'')}" style="background:${col}14;border:1px solid ${col}33;color:${col};border-radius:20px;padding:2px 9px;font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
+  const ac=r.dirRank&&r.dirRank<=4?RANK_COLORS[r.dirRank-1]:'#7f9fc2';
+  const chip=(txt,col,tip)=>`<span title="${esc(tip||'')}" style="background:${col}14;border:1px solid ${col}33;color:${col};border-radius:20px;padding:2px 9px;font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
   const chips=[];
   if(r.remaining!=null&&r.remaining<=3&&r.remaining>1) chips.push(chip(`${r.remaining} from complete`,'#4a9a6a'));
   if(r.onWatchlist) chips.push(chip('📋 On your watchlist','#6f9fd8','Already on your Letterboxd watchlist'));
@@ -4874,7 +4974,7 @@ function recCardHTML(r,i,gMean,showPosters){
     : '';
   return `<div class="card" style="border:1px solid ${ac}22">
     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:6px">
-      <span class="mono" style="color:#777787;font-size:11px;flex-shrink:0;padding-top:3px">${String(i+1).padStart(2,'0')}</span>
+      <span class="mono" style="color:#8c8ca2;font-size:11px;flex-shrink:0;padding-top:3px">${String(i+1).padStart(2,'0')}</span>
       ${posterHTML(r.poster,r.title,40,showPosters)}
       <div style="flex:1;min-width:0">
         <div style="color:#f0e8d8;font-size:14px;font-weight:bold;line-height:1.3">${esc(r.title)}</div>
@@ -4974,7 +5074,7 @@ function renderRecsPanel(){
   if(!recs.length){
     el.innerHTML=header+modes+`<div style="text-align:center;padding:60px 0;color:#7d7d94">
       <div style="font-size:15px">Nothing to recommend${anyFilter()?' in '+esc(filterLabel()):''} — you've seen everything we know of.</div>
-      <div style="font-size:12px;margin-top:8px;color:#777787">Try ⟳ Exact filmography on the Directors tab, or 🧭 Directors to explore above.</div></div>${hiddenListHTML()}`;
+      <div style="font-size:12px;margin-top:8px;color:#8c8ca2">Try ⟳ Exact filmography on the Directors tab, or 🧭 Directors to explore above.</div></div>${hiddenListHTML()}`;
     return;
   }
   const gMean=buildTasteProfile().gMean;
@@ -4982,7 +5082,7 @@ function renderRecsPanel(){
   const recPosters=anyPoster(recs);
   el.innerHTML=header+modes+`<div class="dir-grid">${recs.map((r,i)=>recCardHTML(r,i,gMean,recPosters)).join('')}</div>
     <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:20px">
-      <div style="color:#777787;font-size:11px;line-height:1.7;flex:1;min-width:240px">
+      <div style="color:#8c8ca2;font-size:11px;line-height:1.7;flex:1;min-width:240px">
         Drawn from ${STATE.directors.length} qualifying directors${STATE.recPeople?', the actors and writers you rate highest':''} and new releases from people you like${merged?`, merged with what people with your taste liked${_taste.credit?' ('+esc(_taste.credit)+')':''}`:''}. Coverage marked “est.” comes from the built-in database,
         which only lists a director's best-known work — run ⟳ Exact filmography on the Directors tab for the full picture.
       </div>
@@ -5463,7 +5563,7 @@ function openPersonModal(name){
 }
 
 function personModalHTML(h){
-  const roleTag=e=>h.roles.length>1?`<span style="color:#7d7d94;font-size:10px">${e.roles.map(k=>({director:'dir.',writer:'writer',actor:'cast'})[k]).join(' · ')}</span>`:'';
+  const roleTag=e=>h.roles.length>1?`<span style="color:#7d7d94;font-size:11px">${e.roles.map(k=>({director:'dir.',writer:'writer',actor:'cast'})[k]).join(' · ')}</span>`:'';
   if(!h.films.length) return `<div class="eyebrow" style="margin-bottom:10px">Your history</div>
     <h2 style="font-family:'Playfair Display',Georgia,serif;font-size:22px;color:#f0e8d8;font-weight:700;margin-bottom:8px">${esc(h.name)}</h2>
     <div style="color:#a0a0b4;font-size:13px">Nothing of theirs in your library yet.</div>`;
@@ -5477,18 +5577,18 @@ function personModalHTML(h){
   const topCard=(e,i)=>`<div style="flex:1;min-width:140px;max-width:200px;background:#0d0d1c;border:1px solid ${RANK_COLORS[i]}33;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:flex-start">
       ${posterHTML(filmPosterOf(e.f),e.f.name,44,sp)}
       <div style="min-width:0">
-        <div style="color:${RANK_COLORS[i]};font-size:10px;font-weight:700;letter-spacing:1px">#${i+1}</div>
+        <div style="color:${RANK_COLORS[i]};font-size:11px;font-weight:700;letter-spacing:1px">#${i+1}</div>
         <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(e.f.name)}</div>
         <div style="color:#83839b;font-size:11px">${Number.isFinite(e.f.year)?e.f.year:'—'}</div>
         <div style="color:#c8a840;font-size:12px;margin-top:3px">${starsText(e.f.rating)}</div>
-        ${e.f.rewatchCount?`<div style="color:#7d7d94;font-size:10px">↻ ${e.f.rewatchCount} rewatch${e.f.rewatchCount!==1?'es':''}</div>`:''}
+        ${e.f.rewatchCount?`<div style="color:#7d7d94;font-size:11px">↻ ${e.f.rewatchCount} rewatch${e.f.rewatchCount!==1?'es':''}</div>`:''}
         ${roleTag(e)}
       </div></div>`;
   const row=e=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #14141f">
       ${posterHTML(filmPosterOf(e.f),e.f.name,22,sp)}
       <span class="mono" style="color:#83839b;font-size:11px;width:36px;flex-shrink:0">${Number.isFinite(e.f.year)?e.f.year:'—'}</span>
       <span style="color:#c8c0ae;font-size:13px;flex:1;min-width:0">${esc(e.f.name)} ${roleTag(e)}</span>
-      ${e.f.rewatchCount?`<span style="color:#7d7d94;font-size:10px;flex-shrink:0">↻${e.f.rewatchCount}</span>`:''}
+      ${e.f.rewatchCount?`<span style="color:#7d7d94;font-size:11px;flex-shrink:0">↻${e.f.rewatchCount}</span>`:''}
       <span style="color:${e.f.rating>0?'#c8a840':'#7d7d94'};font-size:11px;flex-shrink:0">${e.f.rating>0?starsText(e.f.rating):'watched'}</span>
     </div>`;
   const summary=[h.roles.map(r=>`${r.label} on ${r.n} film${r.n!==1?'s':''}`).join(' · '),
@@ -5545,7 +5645,7 @@ function matchReasons(s,weights){
 function wlCardHTML(x,i,gMean,showPosters,owned){
   const {f,d,s}=x;
   const col=s.match>=70?'#6fbf8f':s.match>=55?'#c8a840':'#8888aa';
-  const chip=(txt,c,tip)=>`<span title="${esc(tip||'')}" style="background:${c}14;border:1px solid ${c}33;color:${c};border-radius:20px;padding:2px 9px;font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
+  const chip=(txt,c,tip)=>`<span title="${esc(tip||'')}" style="background:${c}14;border:1px solid ${c}33;color:${c};border-radius:20px;padding:2px 9px;font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
   const chips=tasteChips(s,d,f.name,f.year,gMean,chip);
   const fresh=owned?null:newOffersFor(f.name,f.year,d.tmdbId);
   if(fresh) chips.unshift(chip(`🆕 Now on ${esc(fresh.o[0][1])}${fresh.o.length>1?' +'+(fresh.o.length-1):''}`,'#6fbf8f',`Newly streaming on ${fresh.o.map(o=>o[1]).join(', ')} — noticed ${fmtSince((Date.now()-fresh.at)/86400000)}.`));
@@ -5559,16 +5659,16 @@ function wlCardHTML(x,i,gMean,showPosters,owned){
   const lb=f.uri||`https://letterboxd.com/search/films/${encodeURIComponent(f.name)}/`;
   return `<div class="card" style="border:1px solid ${col}22">
     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
-      <span class="mono" style="color:#777787;font-size:11px;flex-shrink:0;padding-top:3px">${String(i+1).padStart(2,'0')}</span>
+      <span class="mono" style="color:#8c8ca2;font-size:11px;flex-shrink:0;padding-top:3px">${String(i+1).padStart(2,'0')}</span>
       ${posterHTML(d.poster,f.name,40,showPosters)}
       <div style="flex:1;min-width:0">
         <div style="color:#f0e8d8;font-size:14px;font-weight:bold;line-height:1.3">${esc(f.name)}</div>
         <div style="color:#a0a0b4;font-size:11px;margin-top:2px">${meta}</div>
-        <div style="color:${col};font-size:12px;font-weight:bold;line-height:1.3;margin-top:5px" title="${esc('Match '+s.match+' (50 is neutral). Each axis runs from -1 to +1 — '+W+'.')}"><span style="color:#777787;font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:normal;margin-right:6px">Because</span>${esc(matchReasons(s))}</div>
+        <div style="color:${col};font-size:12px;font-weight:bold;line-height:1.3;margin-top:5px" title="${esc('Match '+s.match+' (50 is neutral). Each axis runs from -1 to +1 — '+W+'.')}"><span style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:normal;margin-right:6px">Because</span>${esc(matchReasons(s))}</div>
       </div>
       ${owned===true?ownedRemoveBtn(f):''}
     </div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">${chips.length?chips.join(''):'<span style="color:#777787;font-size:10px">No strong signals either way</span>'}</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">${chips.length?chips.join(''):'<span style="color:#8c8ca2;font-size:11px">No strong signals either way</span>'}</div>
     ${owned?'':providerSlotHTML(f.name,f.year,d.tmdbId)}
     <div style="display:flex;gap:14px;flex-wrap:wrap">
       <a href="${esc(lb)}" target="_blank" rel="noopener noreferrer" style="color:${col};font-size:11px;text-decoration:none;border-bottom:1px solid ${col}44">Letterboxd →</a>
@@ -5611,7 +5711,7 @@ function watchlistListHTML(ranked){
 
 // The length chips and taste sliders the watchlist and the collection share
 function wlRuntimeChipsHTML(){
-  return `<span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-right:2px">Length</span>
+  return `<span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-right:2px">Length</span>
       ${WL_RUNTIMES.map(m=>{ const on=STATE.wlMaxRuntime===m;
         return `<button onclick="setWlRuntime(${m})" aria-pressed="${on}" style="background:${on?'#c8a840':'#111120'};border:1px solid ${on?'#c8a840':'#1e1e2e'};color:${on?'#08080f':'#c8c0b0'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px">${m?'Up to '+(m%60?m+' min':fmtDuration(m)):'Any'}</button>`; }).join('')}`;
 }
@@ -5622,7 +5722,7 @@ function wlWeightsPanelHTML(){
     </div>`).join('');
   return `<div style="background:#0a0a14;border:1px solid #1a1a2a;border-radius:10px;padding:12px 16px;margin-bottom:22px">
       <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase">What matters most</span>
+        <span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase">What matters most</span>
         <div style="flex:1"></div>
         <button onclick="resetWlWeights()" style="background:none;border:none;color:#8c8ca2;font-family:inherit;font-size:11px;cursor:pointer;text-decoration:underline">Reset</button>
       </div>
@@ -5990,7 +6090,7 @@ function hideFilm(title,year){
   renderRecsPanel();
   // Hidden from inside Surprise me: draw another rather than keep showing it
   const pk=document.getElementById('pick-modal');
-  if(pk&&pk.classList.contains('open')) surpriseMe();
+  if(pk&&pk.classList.contains('open')){ if(rankCurrent().ranked.length) surpriseMe(); else closeModalEl('pick-modal'); }
   showToast('Hidden — it’s listed under “Not interested” at the bottom if you change your mind');
 }
 function unhideFilm(k){ delete hiddenMap()[k]; saveHidden(); renderRecsPanel(); }
@@ -6080,8 +6180,7 @@ function renderResults(){
   if(!hasDiary&&STATE.currentCat==='history') STATE.currentCat='directors';
   for(const t of TABS) _dirtyPanels.add(t);
   renderPanel(TABS.includes(STATE.currentCat)?STATE.currentCat:'directors');
-  switchCat(STATE.currentCat);
-  renderGenreStrip();
+  switchCat(STATE.currentCat);   // paints the genre strip too, or hides it on History
   renderBgStatus();
   renderDataBanners();
 }
@@ -6155,7 +6254,7 @@ const NICHE_TIERS=[
   {min:2500, label:'Well known',  col:'#8a7a50'},
   {min:500,  label:'Lesser known',col:'#c8a840'},
   {min:100,  label:'Obscure',     col:'#d88a40'},
-  {min:0,    label:'Rare',        col:'#c85040', note:'under 100 votes'}
+  {min:0,    label:'Rare',        col:'#dd6a58', note:'under 100 votes'}
 ];
 const NICHE_LABELS=[[65,'Deep in the stacks'],[50,'Off the beaten path'],[35,'Adventurous'],[20,'Mainstream, with detours'],[0,'Mainstream']];
 
@@ -6269,7 +6368,7 @@ function nicheRowHTML(r,i,sp){
   const count=r.votes==null?'Not in the built-in database, which holds every film with 100 or more TMDB votes — so it has fewer':r.votes.toLocaleString()+' TMDB vote'+(r.votes!==1?'s':'');
   const tip=r.boost>1?`${count} so far. Films from ${r.f.year} are still collecting votes, so it is scored as about ${fmtVotes(Math.round(r.eff))} (×${r.boost.toFixed(1)})`:count;
   return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #14141f">
-    <span class="mono" style="color:#777787;font-size:11px;width:18px;flex-shrink:0">${i+1}</span>
+    <span class="mono" style="color:#8c8ca2;font-size:11px;width:18px;flex-shrink:0">${i+1}</span>
     ${posterHTML(filmPosterOf(r.f),r.f.name,30,sp)}
     <div style="flex:1;min-width:0">
       <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(r.f.name)}</div>
@@ -6298,7 +6397,7 @@ function nicheSectionHTML(){
       ${NICHE_TIERS.map((t,i)=>s.tiers[i]?`<div title="${t.label}: ${s.tiers[i]} film${s.tiers[i]!==1?'s':''}" style="width:${100*s.tiers[i]/s.n}%;background:${t.col}"></div>`:'').join('')}
     </div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;color:#8c8ca2;font-size:11px">
-      ${NICHE_TIERS.map((t,i)=>`<span style="white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${t.col};margin-right:5px"></span>${t.label} <span style="color:#6a6a80">${i===NICHE_TIERS.length-1?t.note:(i?t.min.toLocaleString()+'+':t.min.toLocaleString()+'+ votes')}</span> <span class="mono" style="color:#c8c0ae">${pct(s.tiers[i])}%</span></span>`).join('')}
+      ${NICHE_TIERS.map((t,i)=>`<span style="white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${t.col};margin-right:5px"></span>${t.label} <span style="color:#8c8ca2">${i===NICHE_TIERS.length-1?t.note:(i?t.min.toLocaleString()+'+':t.min.toLocaleString()+'+ votes')}</span> <span class="mono" style="color:#c8c0ae">${pct(s.tiers[i])}%</span></span>`).join('')}
     </div>`;
   const sp=anyPoster([...s.deep,...s.gems].map(r=>r.f),filmPosterOf);
   const col=(title,sub,list,empty)=>`<div style="flex:1;min-width:280px">
@@ -6360,7 +6459,7 @@ function hotRowHTML(r,i,sp,up){
   const col=up?'#c8a840':'#9fb0d0';
   const dir=dirsLabel(dirsOf(r.d).map(n=>personLinkHTML(n,`<span class="person-name">${esc(n)}</span>`)));
   return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #14141f">
-    <span class="mono" style="color:#777787;font-size:11px;width:18px;flex-shrink:0">${i+1}</span>
+    <span class="mono" style="color:#8c8ca2;font-size:11px;width:18px;flex-shrink:0">${i+1}</span>
     ${posterHTML(filmPosterOf(r.f),r.f.name,30,sp)}
     <div style="flex:1;min-width:0">
       <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(r.f.name)}</div>
@@ -6368,7 +6467,7 @@ function hotRowHTML(r,i,sp,up){
     </div>
     <div style="text-align:right;flex-shrink:0;line-height:1.4">
       <div style="color:#c8a840;font-size:12px" title="Your rating">${starsText(r.f.rating)}</div>
-      <div style="color:#7d7d94;font-size:10px" title="TMDB average, on a 5-star scale">crowd ★${r.crowd.toFixed(1)}</div>
+      <div style="color:#7d7d94;font-size:11px" title="TMDB average, on a 5-star scale">crowd ★${r.crowd.toFixed(1)}</div>
     </div>
     <span class="mono" style="color:${col};background:${col}14;border:1px solid ${col}33;border-radius:20px;padding:2px 8px;font-size:11px;flex-shrink:0;min-width:44px;text-align:center">${r.diff>0?'+':'−'}${Math.abs(r.diff).toFixed(1)}</span>
   </div>`;
@@ -6576,14 +6675,14 @@ function filmMeta(r){
 function filmWhyChips(r,max){
   const icon={director:'🎬',writer:'✍️',actor:'🎭'}, col={director:'#c8a840',writer:'#9fb0d0',actor:'#c0a0d0'};
   return r.why.slice(0,max||3).map(w=>personLinkHTML(w.name,
-    `<span title="${esc(`#${w.rank} on your ${w.label.toLowerCase()}s Rushmore — click for your films with them`)}" style="background:${col[w.role]}14;border:1px solid ${col[w.role]}33;color:${col[w.role]};border-radius:20px;padding:2px 9px;font-size:10px;white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis">${icon[w.role]} ${esc(w.name)} · #${w.rank}</span>`,
+    `<span title="${esc(`#${w.rank} on your ${w.label.toLowerCase()}s Rushmore — click for your films with them`)}" style="background:${col[w.role]}14;border:1px solid ${col[w.role]}33;color:${col[w.role]};border-radius:20px;padding:2px 9px;font-size:11px;white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis">${icon[w.role]} ${esc(w.name)} · #${w.rank}</span>`,
     'Your films with '+w.name)).join('');
 }
 
 function filmCardHTML(r,i,sp){
   const col=RANK_COLORS[i]||'#9999bb';
   const bar=(label,v,sub)=>`<div style="margin-top:8px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">${label}</span><span style="color:#a0a0b4;font-size:9px">${sub}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">${label}</span><span style="color:#a0a0b4;font-size:11px">${sub}</span></div>
       <div style="height:3px;background:#1a1a28;border-radius:2px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round(v*100)}%;background:linear-gradient(90deg,${col}88,${col});border-radius:2px"></div></div>
     </div>`;
   const best=r.why[0];
@@ -6599,7 +6698,7 @@ function filmCardHTML(r,i,sp){
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:7px 10px;background:#0a0a14;border:1px solid #1c1c2c;border-radius:8px" title="Your rating against the TMDB average, on a 5-star scale">
       <span style="font-size:11px;color:#a0a0b4">You <b style="color:#f0e8d8">★${r.rating>0?r.rating.toFixed(1):'—'}</b> · Crowd <b style="color:#f0e8d8">${r.crowd!=null?'★'+r.crowd.toFixed(1):'—'}</b></span>
-      ${r.crowdDiff!=null?`<span class="mono" style="color:${r.crowdDiff>=0?'#c8a840':'#9fb0d0'};font-size:13px;font-weight:bold">${crowdDiffText(r)}</span>`:`<span style="color:#7d7d94;font-size:10px">no crowd score</span>`}
+      ${r.crowdDiff!=null?`<span class="mono" style="color:${r.crowdDiff>=0?'#c8a840':'#9fb0d0'};font-size:13px;font-weight:bold">${crowdDiffText(r)}</span>`:`<span style="color:#7d7d94;font-size:11px">no crowd score</span>`}
     </div>
     ${bar('Rating',r.ratingScore,r.rating>0?'★'+r.rating.toFixed(1):'—')}
     ${bar('Vs the crowd',r.crowdScore,r.crowdDiff!=null?crowdDiffText(r)+'★':'—')}
@@ -6607,7 +6706,7 @@ function filmCardHTML(r,i,sp){
     ${bar('Favourite people',r.peopleScore,best?`best: #${best.rank} ${best.label.toLowerCase()}`:'none ranked')}
     ${r.why.length?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">${filmWhyChips(r,3)}</div>`:''}
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:8px;border-top:1px solid ${col}22">
-      <span class="stat-lbl" style="color:#8c8ca2;font-size:9px;letter-spacing:2px;text-transform:uppercase">Score</span>
+      <span class="stat-lbl" style="color:#8c8ca2;font-size:11px;letter-spacing:2px;text-transform:uppercase">Score</span>
       <span class="mono card-score" style="color:${col};font-size:18px;font-weight:bold">${(r.score*100).toFixed(1)}</span>
     </div>
   </div>`;
@@ -6615,7 +6714,7 @@ function filmCardHTML(r,i,sp){
 
 function filmRowHTML(r,i,sp,face){
   return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #14141f">
-    <span class="mono" style="color:${face?RANK_COLORS[face-1]:'#777787'};font-size:11px;width:26px;flex-shrink:0"${face?` title="Face #${face} on your Films Rushmore"`:''}>${face?'⛰':i+1}</span>
+    <span class="mono" style="color:${face?RANK_COLORS[face-1]:'#8c8ca2'};font-size:11px;width:26px;flex-shrink:0"${face?` title="Face #${face} on your Films Rushmore"`:''}>${face?'⛰':i+1}</span>
     ${posterHTML(r.d&&r.d.poster,r.name,30,sp)}
     <div style="flex:1;min-width:0">
       <div style="color:#f0e8d8;font-size:13px;font-weight:600;line-height:1.3">${esc(r.name)}</div>
@@ -6624,8 +6723,8 @@ function filmRowHTML(r,i,sp,face){
     </div>
     <div style="text-align:right;flex-shrink:0;line-height:1.4">
       <div style="color:#c8a840;font-size:12px">${filmStars(r.rating)}${lovedMark(r)}</div>
-      ${r.crowdDiff!=null?`<div style="color:${r.crowdDiff>=0?'#c8a840aa':'#9fb0d0aa'};font-size:10px" title="Your rating against the TMDB average">${crowdDiffText(r)} vs crowd ★${r.crowd.toFixed(1)}</div>`:''}
-      ${r.rewatchCount?`<div style="color:#b08a60;font-size:10px">↻ ${r.rewatchCount} rewatch${r.rewatchCount!==1?'es':''}</div>`:''}
+      ${r.crowdDiff!=null?`<div style="color:${r.crowdDiff>=0?'#ab9038':'#8594b4'};font-size:11px" title="Your rating against the TMDB average">${crowdDiffText(r)} vs crowd ★${r.crowd.toFixed(1)}</div>`:''}
+      ${r.rewatchCount?`<div style="color:#b08a60;font-size:11px">↻ ${r.rewatchCount} rewatch${r.rewatchCount!==1?'es':''}</div>`:''}
     </div>
     <span class="mono" style="color:#c8a840;font-size:12px;flex-shrink:0;min-width:36px;text-align:right">${(r.score*100).toFixed(1)}</span>
   </div>`;
@@ -6665,7 +6764,11 @@ function onFilmWeight(k,val){
   _filmTimer=setTimeout(repaintFilms,60);
 }
 function resetFilmWeights(){ FILM_WEIGHTS=Object.assign({},FILM_WEIGHTS_DEFAULT); schedulePersist(); renderFilmsPanel(); }
-function showAllFilms(){ STATE._filmsShowAll=true; repaintFilms(); }
+function showAllFilms(){
+  const q=normTitle(STATE._filmsSearch||'');
+  if(q) STATE._filmsHitsFor=q; else STATE._filmsShowAll=true;   // all of one search isn't all of the next
+  repaintFilmList();
+}
 function filterFilms(){ STATE._filmsSearch=(document.getElementById('search-films')||{}).value||''; repaintFilmList(); }
 
 function repaintFilms(){
@@ -6682,7 +6785,7 @@ function repaintFilms(){
   const sp=anyPoster(top4.concat(pick.rest.slice(0,10)).map(r=>r.f),filmPosterOf);
   const alsoHTML=pick.rest.slice(0,10).map(r=>{
     const b=pick.bumped.get(r);
-    return `<span class="also-chip" style="cursor:default"${b?` title="${esc(`Shares ${b.name} with face #${b.pick}`)}"`:''}><span style="color:#7d7d94;font-size:11px;font-family:'IBM Plex Mono',monospace">#${list.indexOf(r)+1}</span><span style="color:#b8b0a0;font-size:13px">${esc(r.name)}</span>${b?`<span style="color:#8c8ca2;font-size:10px">shares ${esc(b.name)} with #${b.pick}</span>`:''}<span style="color:#c8a84077;font-size:11px;font-family:'IBM Plex Mono',monospace">${(r.score*100).toFixed(1)}</span></span>`;
+    return `<span class="also-chip" style="cursor:default"${b?` title="${esc(`Shares ${b.name} with face #${b.pick}`)}"`:''}><span style="color:#7d7d94;font-size:11px;font-family:'IBM Plex Mono',monospace">#${list.indexOf(r)+1}</span><span style="color:#b8b0a0;font-size:13px">${esc(r.name)}</span>${b?`<span style="color:#8c8ca2;font-size:11px">shares ${esc(b.name)} with #${b.pick}</span>`:''}<span style="color:#ab9038;font-size:11px;font-family:'IBM Plex Mono',monospace">${(r.score*100).toFixed(1)}</span></span>`;
   }).join('');
   // How the four set you apart: their average distance from the crowd
   const vs=top4.filter(r=>r.crowdDiff!=null), vsAvg=vs.length?vs.reduce((t,r)=>t+r.crowdDiff,0)/vs.length:null;
@@ -6696,7 +6799,7 @@ function repaintFilms(){
     <div id="svg-films">${buildInlineSVG(top4.map(r=>filmNiche(r,posterURL(r.d&&r.d.poster,'w185'))),filmsLabel(),filmNicheSub)}</div>
     <div style="background:#0d0d1c;border:1px solid #1c1c2c;border-top:none;border-radius:0 0 12px 12px;padding:10px 20px;display:flex;gap:20px;flex-wrap:wrap;margin-bottom:22px;font-size:11px">
       ${vsLine?`<div style="color:#c8c0ae;width:100%">${vsLine}</div>`:''}
-      ${FILM_KEYS.map(k=>`<div><span style="color:#a9a9bc">${{rating:'Rating',crowd:'Vs the crowd',rewatches:'Rewatches',people:'Favourite people'}[k]}</span><span style="color:#c8a84077;margin-left:5px">${Math.round((FILM_WEIGHTS[k]||0)/(FILM_KEYS.reduce((t,x)=>t+(FILM_WEIGHTS[x]||0),0)||1)*100)}%</span></div>`).join('')}
+      ${FILM_KEYS.map(k=>`<div><span style="color:#a9a9bc">${{rating:'Rating',crowd:'Vs the crowd',rewatches:'Rewatches',people:'Favourite people'}[k]}</span><span style="color:#ab9038;margin-left:5px">${Math.round((FILM_WEIGHTS[k]||0)/(FILM_KEYS.reduce((t,x)=>t+(FILM_WEIGHTS[x]||0),0)||1)*100)}%</span></div>`).join('')}
       ${notes.length?`<div style="color:#7d7d94">${notes.map(esc).join(' · ')}</div>`:''}
     </div>
     <div class="ornament-rule">◆</div>
@@ -6751,7 +6854,8 @@ function repaintFilmList(){
   // Each film's searchable names, normalised once per ranking rather than per keystroke
   const hay=r=>r._hay||(r._hay=[r.name,...(r.d?[...dirsOf(r.d),...(r.d.writers||[]),...(r.d.actors||[]).slice(0,TOP_ACTORS)]:[])].map(normTitle).join('\n'));
   const hits=fr.ranked.map((r,i)=>({r,i})).filter(({r})=>!q||hay(r).includes(q));
-  const shown=STATE._filmsShowAll||q?hits:hits.slice(0,FILM_SHOWN);
+  // A single letter matches a thousand films: drawing them all made typing stick
+  const shown=(q?STATE._filmsHitsFor===q:STATE._filmsShowAll)?hits:hits.slice(0,FILM_SHOWN);
   const sp=anyPoster(shown.slice(0,40).map(x=>x.r.f),filmPosterOf);
   el.innerHTML=hits.length
     ?shown.map(({r,i})=>filmRowHTML(r,i,sp,STATE._filmFaces&&STATE._filmFaces.get(r))).join('')+(shown.length<hits.length?`<div style="text-align:center;margin-top:14px"><button class="btn-ghost btn-sm" onclick="showAllFilms()">Show all ${hits.length.toLocaleString()}</button></div>`:'')
@@ -6847,15 +6951,15 @@ function rushmoreTimelineHTML(){
   const thisYear=new Date().getFullYear();
   const tab=k=>`<button type="button" onclick="setRtCat('${k}')" aria-pressed="${k===cat}" style="background:${k===cat?'#1c1c30':'transparent'};border:1px solid ${k===cat?'#3a3a52':'#1e1e2e'};color:${k===cat?'#f0e8d8':'#8c8ca2'};border-radius:6px;padding:3px 10px;font-family:inherit;font-size:11px;cursor:pointer">${CAT_ICONS[k]} ${CAT_LABELS[k]}</button>`;
   const mark=m=>m==null||m===0?'':m==='new'
-    ? `<span style="color:#6fbf8f;font-size:9px;letter-spacing:1px;margin-left:4px" title="new to your top four">NEW</span>`
-    : `<span style="color:${m>0?'#c8a840':'#9a7f7f'};font-size:10px;margin-left:4px" title="${m>0?'up':'down'} ${Math.abs(m)} since the year before">${m>0?'▲':'▼'}${Math.abs(m)}</span>`;
+    ? `<span style="color:#6fbf8f;font-size:11px;letter-spacing:1px;margin-left:4px" title="new to your top four">NEW</span>`
+    : `<span style="color:${m>0?'#c8a840':'#9a7f7f'};font-size:11px;margin-left:4px" title="${m>0?'up':'down'} ${Math.abs(m)} since the year before">${m>0?'▲':'▼'}${Math.abs(m)}</span>`;
   const rowsHTML=[...tl].reverse().map(r=>`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid #14141f;flex-wrap:wrap">
-      <span class="mono" style="color:#c8c0ae;font-size:12px;width:62px;flex-shrink:0">${r.year}${r.year===thisYear?'<span style="color:#7d7d94;font-size:9px;display:block">so far</span>':''}</span>
+      <span class="mono" style="color:#c8c0ae;font-size:12px;width:62px;flex-shrink:0">${r.year}${r.year===thisYear?'<span style="color:#7d7d94;font-size:11px;display:block">so far</span>':''}</span>
       <div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px;min-width:0">
-        ${r.top.length?r.top.map((n,i)=>`<span style="font-size:12px;min-width:0"><span style="color:${RANK_COLORS[i]};font-size:10px;font-weight:700;margin-right:5px">#${i+1}</span>${personLinkHTML(n,`<span class="person-name" style="color:#e0d8c8">${esc(n)}</span>`)}${mark(r.moves[i])}</span>`).join('')
+        ${r.top.length?r.top.map((n,i)=>`<span style="font-size:12px;min-width:0"><span style="color:${RANK_COLORS[i]};font-size:11px;font-weight:700;margin-right:5px">#${i+1}</span>${personLinkHTML(n,`<span class="person-name" style="color:#e0d8c8">${esc(n)}</span>`)}${mark(r.moves[i])}</span>`).join('')
           :`<span style="color:#7d7d94;font-size:12px">Nobody with ${MIN_FILMS}+ rated films yet</span>`}
       </div>
-      ${r.out.length?`<span style="color:#7d7d94;font-size:10px;width:100%;padding-left:72px">dropped off: ${r.out.map(esc).join(', ')}</span>`:''}
+      ${r.out.length?`<span style="color:#7d7d94;font-size:11px;width:100%;padding-left:72px">dropped off: ${r.out.map(esc).join(', ')}</span>`:''}
     </div>`).join('');
   return `<div id="rt-section" style="margin-bottom:34px;background:linear-gradient(150deg,#141420,#0e0e18);border:1px solid #c8a84033;border-radius:12px;padding:18px 22px">
     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px">
@@ -6938,7 +7042,7 @@ function histBarStrip(counts,accent,labels,longLabels,year,kind,gap){
       return `<button type="button" class="hist-bar"${n?'':' disabled'} title="${esc(what)}" aria-label="${esc(what+(n?'. Show them.':''))}" onclick="openHistList(${year||0},'${kind}',${i})"><span style="display:block;height:${h}px;background:${n?accent:'#16162a'};opacity:${n?(0.4+0.6*n/max).toFixed(2):1};border-radius:2px"></span></button>`;
     }).join('')}</div>
     <div style="display:flex;gap:${g}px;margin-top:5px">${
-      labels.map(l=>`<div style="flex:1;text-align:center;color:#7d7d94;font-size:9px">${l}</div>`).join('')}</div>`;
+      labels.map(l=>`<div style="flex:1;text-align:center;color:#7d7d94;font-size:11px">${l}</div>`).join('')}</div>`;
 }
 
 function histMonthStrip(counts,accent,year){
@@ -6998,7 +7102,7 @@ function histChips(items){
   return `<div style="display:flex;gap:9px;flex-wrap:wrap">${on.map(c=>
     `<div title="${esc(c.t||'')}" style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:9px;padding:9px 13px;min-width:74px">
       <div class="mono" style="color:#c8a840;font-size:16px;font-weight:bold;line-height:1.15">${c.v}</div>
-      <div style="color:#7d7d94;font-size:10px;margin-top:3px">${c.l}</div>
+      <div style="color:#7d7d94;font-size:11px;margin-top:3px">${c.l}</div>
     </div>`).join('')}</div>`;
 }
 
@@ -7023,7 +7127,7 @@ function histRepeatRows(list){
         <span style="color:#c8a840;font-size:12px">${chain}</span>
         ${badge}
         <span style="flex:1"></span>
-        <span class="mono" style="color:#7d7d94;font-size:10px">${f.views.map(v=>v.date).join(' · ')}</span>
+        <span class="mono" style="color:#7d7d94;font-size:11px">${f.views.map(v=>v.date).join(' · ')}</span>
       </div>
     </div>`;
   }).join('');
@@ -7054,7 +7158,7 @@ function histTrendRows(rows,fmtKey){
   const max=Math.max(...rows.map(r=>Math.max(r.share,r.allShare)))||1;
   return rows.map(r=>{
     const pts=Math.round(r.delta*100);
-    const col=r.delta>=0?'#c8a840':'#6f6f8a';
+    const col=r.delta>=0?'#c8a840':'#8686a4';
     const aCol=(r.avgDelta!=null&&r.avgDelta>=0.15)?'#c8a840':'#8c8ca2';
     return `<div style="display:flex;align-items:center;gap:9px;padding:5px 0">
       <span style="color:#c8c0ae;font-size:12px;width:86px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fmtKey(r.key))}</span>
@@ -7076,7 +7180,7 @@ function histFilmCard(v,i){
   const open=!!v.director;
   const inner=`<div class="hist-card-in" style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:12px;padding:16px;height:100%;transition:border-color .15s,background .15s">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px">
-      <span style="color:${rc};font-size:10px;font-weight:700;letter-spacing:1px">#${i+1}</span>
+      <span style="color:${rc};font-size:11px;font-weight:700;letter-spacing:1px">#${i+1}</span>
       <span style="color:#c8a840;font-size:12px;white-space:nowrap">${v.rating>0?starsText(v.rating):'<span style="color:#7d7d94;font-size:11px">unrated</span>'}</span>
     </div>
     <div style="font-size:15px;font-weight:600;color:#f0e8d8;line-height:1.3;margin-bottom:3px">${esc(v.name)}</div>
@@ -7085,7 +7189,7 @@ function histFilmCard(v,i){
       ? `<div style="color:${open?'#c8a840':'#c8c0ae'};font-size:12px">${esc(dirsLabel(dirsOf(v)))}${open?' <span aria-hidden="true" style="opacity:.7">›</span>':''}</div>`
       : '<div style="color:#7a7a92;font-size:12px">Director unknown</div>'}
     ${g?`<div style="color:#7d7d94;font-size:11px;margin-top:3px">${esc(g)}</div>`:''}
-    <div style="color:#7d7d94;font-size:10px;margin-top:10px;border-top:1px solid #14141f;padding-top:7px">Watched ${histDate(v.date)}</div>
+    <div style="color:#7d7d94;font-size:11px;margin-top:10px;border-top:1px solid #14141f;padding-top:7px">Watched ${histDate(v.date)}</div>
   </div>`;
   return `<div style="flex:1;min-width:168px;display:flex">${open
     ? `<button type="button" class="hist-card" title="${esc('Your films by '+v.director)}" aria-label="${esc('Your films by '+v.director)}" onclick="openPersonModal(${esc(JSON.stringify(v.director))})">${inner}</button>`
@@ -7140,11 +7244,11 @@ function histDirectorRushmore(y){
     const rc=RANK_COLORS[i];
     const scored=dirByName(d.name);
     const films=d.titles.slice(0,3).map(t=>`<div style="color:#b2b2c4;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t)}</div>`).join('')
-      +(d.titles.length>3?`<div style="color:#7d7d94;font-size:10px">+${d.titles.length-3} more</div>`:'');
+      +(d.titles.length>3?`<div style="color:#7d7d94;font-size:11px">+${d.titles.length-3} more</div>`:'');
     return `<button type="button" class="hist-card" style="flex:1;min-width:170px" onclick="openHistList(${y.year},'director',${esc(JSON.stringify(d.name))})" aria-label="${esc(`${d.name}: ${d.viewings} viewings in ${y.year}. Show them.`)}">
       <div class="hist-card-in" style="background:#0d0d1c;border:1px solid ${rc}33;border-radius:12px;padding:14px;height:100%;transition:border-color .15s,background .15s">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
-          <span style="color:${rc};font-size:10px;font-weight:700;letter-spacing:1px">#${i+1}</span>
+          <span style="color:${rc};font-size:11px;font-weight:700;letter-spacing:1px">#${i+1}</span>
           ${d.avg!=null?`<span style="color:#c8a840;font-size:11px">★${d.avg.toFixed(1)}</span>`:''}
         </div>
         <div style="color:#f0e8d8;font-size:14px;font-weight:600;margin:5px 0 2px">${esc(d.name)}</div>
@@ -7415,7 +7519,7 @@ function renderHistoryPanel(){
 function renderGenreStrip(){
   const genres=STATE.genres||[];
   const strip=document.getElementById('genre-strip');
-  if(!genres.length){strip.style.display='none';return;}
+  if(!genres.length||STATE.currentCat==='history'){strip.style.display='none';return;}
   strip.style.display='';
   renderDecadeChips();
   const top=genres.slice(0,12);
@@ -7424,8 +7528,8 @@ function renderGenreStrip(){
     const active=ag===g.genre;
     return `<button type="button" onclick="setGenreFilter(${esc(JSON.stringify(g.genre))})" aria-pressed="${active}" style="display:flex;align-items:center;gap:6px;background:${active?'#c8a840':'#111120'};border:1px solid ${active?'#c8a840':'#1e1e2e'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;transition:all .15s">
       <span style="color:${active?'#08080f':'#c8c0b0'};font-size:12px">${esc(String(g.genre))}</span>
-      <span style="color:${active?'#08080f99':'#c8a84077'};font-size:10px">${esc(String(g.count))}</span>
-      ${active?'<span style="color:#08080f;font-size:10px;margin-left:2px">×</span>':''}
+      <span style="color:${active?'#08080f99':'#ab9038'};font-size:11px">${esc(String(g.count))}</span>
+      ${active?'<span style="color:#08080f;font-size:11px;margin-left:2px">×</span>':''}
     </button>`;
   }).join('');
   const allChip=ag?`<button onclick="setGenreFilter(null)" style="display:flex;align-items:center;gap:4px;background:transparent;border:1px solid #2a2a3a;border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;color:#9595aa;font-size:12px;transition:all .15s">All genres</button>`:'';
@@ -7437,10 +7541,10 @@ function renderGenreStrip(){
 // the mountains said it a third time.
 function conformityHTML(c){
   if(!c) return '';
-  const barColor=c.score>=70?'#4a9a6a':c.score>=50?'#c8a840':'#c85040';
+  const barColor=c.score>=70?'#4a9a6a':c.score>=50?'#c8a840':'#dd6a58';
   return `<div style="margin-top:12px">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase">Conformity</span>
+      <span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase">Conformity</span>
       <div style="flex:1;min-width:100px;max-width:220px;height:4px;background:#1a1a2a;border-radius:2px;overflow:hidden"><div style="height:100%;width:${c.score}%;background:linear-gradient(90deg,${barColor}88,${barColor});border-radius:2px"></div></div>
       <span style="color:${barColor};font-size:13px;font-weight:bold">${c.score}%</span>
       <span style="color:#9595aa;font-size:12px">${c.label}</span>
@@ -7483,8 +7587,8 @@ function renderDecadeChips(){
     const active=ad===d.decade;
     return `<button type="button" onclick="setDecadeFilter(${d.decade})" aria-pressed="${active}" style="display:flex;align-items:center;gap:6px;background:${active?'#c8a840':'#111120'};border:1px solid ${active?'#c8a840':'#1e1e2e'};border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;transition:all .15s">
       <span style="color:${active?'#08080f':'#c8c0b0'};font-size:12px">${d.decade}s</span>
-      <span style="color:${active?'#08080f99':'#c8a84077'};font-size:10px">${d.count}</span>
-      ${active?'<span style="color:#08080f;font-size:10px;margin-left:2px">×</span>':''}
+      <span style="color:${active?'#08080f99':'#ab9038'};font-size:11px">${d.count}</span>
+      ${active?'<span style="color:#08080f;font-size:11px;margin-left:2px">×</span>':''}
     </button>`;
   }).join('');
   const allChip=ad?`<button onclick="setDecadeFilter(null)" style="display:flex;align-items:center;gap:4px;background:transparent;border:1px solid #2a2a3a;border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;color:#9595aa;font-size:12px;transition:all .15s">All decades</button>`:'';
@@ -8107,6 +8211,11 @@ function wrappedMonths(){
 }
 
 // `lib` is a friend's year, unpacked from their link; without one the diary is yours.
+// The database's own row for a viewing. A friend's year brought its rows with it.
+function wrDBRow(lib,v){
+  if(lib) return lib.filmData[v.name+'||'+v.filmYear]||null;
+  const m=letterboxdDBMatch({name:v.name,year:v.filmYear}); return m?m.data:null;
+}
 function wrappedStats(period,lib){
   const h=lib?computeHistory(lib):getHistory(), per=wrPeriod(period), rows=h?h.rows.filter(per.has):[];
   const y=!h?null:per.kind==='year'?h.years.find(x=>x.year===period):rows.length>=(per.kind==='month'?WRAP_MONTH_MIN:WRAP_MIN)?h.sum(per.key,rows):null;
@@ -8151,7 +8260,7 @@ function wrappedStats(period,lib){
     if(!(v.rating>0)||!(v.voteAvg>0)) continue;
     const diff=v.rating-v.voteAvg, side=diff>0?'up':'down', best=takes[side];
     if(Math.abs(diff)<WRAP_TAKE_MIN||(best&&Math.abs(diff)<=Math.abs(best.diff))) continue;
-    if(!FILM_DB[keyOf(v)]&&!fuzzyDBMatch({name:v.name,year:v.filmYear})) continue;
+    if(!wrDBRow(lib,v)) continue;
     takes[side]={film:filmOf(v),name:v.name,rating:v.rating,crowd:v.voteAvg,diff};
   }
 
@@ -8234,7 +8343,7 @@ const WRAP_OBSCURE=1000;   // votes past which a film isn't obscure
 function wrappedRecords(s,rows,filmOf,dataOf){
   const out=[], add=(label,v,fact)=>{ if(v) out.push({label,film:filmOf(v),fact}); };
   const least=(list,f)=>list.reduce((a,b)=>!a||f(b)<f(a)?b:a,null), timed=rows.filter(v=>v.runtime>0);
-  const votes=v=>{ const m=letterboxdDBMatch({name:v.name,year:v.filmYear}); return m?m.data.votes:null; };
+  const votes=v=>{ const d=wrDBRow(s.from,v); return d?d.votes:null; };
   const when=v=>histDate(v.date)+(s.kind==='all'?', '+v.y:'');
   add(s.kind==='all'?'Where it began':'First of the year',rows[0],when(rows[0]));
   if(timed.length>=WRAP_MIN){
@@ -8312,7 +8421,7 @@ function lineQuiz(s){
 // the one they crowned. The surprising scores on well-known films make the best questions.
 function friendQuiz(s,rows,filmOf){
   const who=s.name||'your friend', used=new Set([s.takes.up,s.takes.down].filter(Boolean).map(t=>t.name)), rounds=[];   // those two were just on screen
-  const pull=v=>{ const m=letterboxdDBMatch({name:v.name,year:v.filmYear}), n=m?m.data.votes||0:0; return Math.log10(1+n)*(.6+Math.abs(v.rating-(v.voteAvg||v.rating))); };
+  const pull=v=>{ const n=(wrDBRow(s.from,v)||{}).votes||0; return Math.log10(1+n)*(.6+Math.abs(v.rating-(v.voteAvg||v.rating))); };
   for(const v of rows.filter(v=>v.rating>0).map(v=>[pull(v),v]).sort((a,b)=>(b[0]-a[0])||(a[1].name<b[1].name?-1:1)).map(x=>x[1])){
     if(used.has(v.name)||rounds.length===WRAP_ROUNDS) continue;
     used.add(v.name);
@@ -8716,6 +8825,7 @@ function showWrappedStory(s){
   if(!startWrapped(s)) return;
   if(document.getElementById('wrapped').classList.contains('open')) return;   // one story leading into the next
   openModalEl('wrapped');
+  fitWrapped();   // the first scene was painted while the stage was still hidden, with no height to measure
 }
 function showWrappedYear(year){ return startWrapped(wrappedStats(year)); }
 function startWrapped(s){
@@ -8739,7 +8849,7 @@ function closeWrapped(){
   _wrap=null; tintWrapped(''); hushSound();
   document.getElementById('wr-bars').innerHTML='';   // no bar left running to advance a closed story
   document.getElementById('wr-slide').innerHTML='';
-  closeModalEl('wrapped');
+  closeModalEl('wrapped'); startDB();   // whoever opened a link has only half of it so far
 }
 function paintWrapped(){
   const {s,slides,i,paused}=_wrap, sl=slides[i], $=id=>document.getElementById(id);
@@ -8857,9 +8967,9 @@ function runWrappedCamera(){
 function wrappedToHistory(){
   const y=_wrap.s.kind==='all'?'':_wrap.s.year;
   closeWrapped(); switchCat('history');
-  const el=document.getElementById('hist-y'+y), nav=document.querySelector('#page-results .nav');
+  const el=document.getElementById('hist-y'+y), bar=document.querySelector('#page-results .nav'), nav=bar&&bar.offsetHeight?bar:document.querySelector('#page-results .nav-tabs');
   if(!el) return;
-  if(nav) el.style.scrollMarginTop=nav.offsetHeight+16+'px';   // the sticky nav wraps to several rows on a phone
+  if(nav) el.style.scrollMarginTop=nav.offsetHeight+16+'px';   // on a phone only the tabs stick
   el.scrollIntoView();
 }
 function paintWrappedButton(){
@@ -9135,16 +9245,16 @@ const WORLD_LAND='CA11-15,GL19-22,RU32,RU36-39|US4-6,CA10-13,CA15-16,GL19-21,NO2
 const WORLD_SMALL='NL26.6,LU26.6,LI27.7,MC26.8,AD25.8,SM27.8,VA27.8,SI27.7,HR28.7,SK28.6,MD30.7,ME28.8,XK29.8,MK29.8,AL29.8,MT27.10,AM34.9,LB32.10,IL32.11,PS32.11,KW34.11,BH35.12,QA35.12,BT43.12,HK47.13,MO47.13,SG45.18,BN47.17,TL50.21,MV39.18,BZ7.14,SV7.15,PR11.14,LC12.15,BB13.15,TT12.16,CV20.15,GM21.15,GW22.16,SL22.16,DJ33.16,ER32.15,GQ27.18,BI31.19,RW31.19,LS30.26,SZ31.25,MU36.24,FJ60.23,AG12.14,AW11.15,BM12.10,CW11.16,DM12.15,GD12.16,KN12.14,VC12.15,GP12.14,MQ12.15,GF14.18,KY8.14,VI12.14,VG12.14,TC10.13,FO24.3,GI23.10,IM24.5,JE24.6,GG24.6,AX28.4,SJ27.0,KM33.22,RE36.24,SC36.20,YT34.22,ST26.18,SH23.23,IO39.20,GU53.15,MP54.15,PW51.17,FM56.17,MH59.17,NR58.19,KI59.18,TV60.21,SB57.21,VU58.23,NC58.24,WS0.22,AS0.22,TO0.24,PF0.23,CK0.24,NU0.23,WF0.22,FK14.31,GS18.32,AQ25.32,CX46.21,CC44.22,NF58.26,PM13.7,AI12.14,MS12.14,SX12.14,MF12.14,BL12.14,BQ11.15';
 const WORLD_WAS={SU:'RU',CS:'CZ',XC:'CZ',YU:'RS',XG:'DE',DD:'DE',AN:'NL',ZR:'CD',BU:'MM',XI:'GB'};   // countries that made films and are gone
 const WRAP_WORLD_KNOWN=.6; // share of films with a known country before the map is drawn
-function filmWorld(id){
-  const hit=id?idIndex().get(id):null; if(!hit) return null;
-  const p=FILM_DB[hit[0]].split('|'), c=[...new Set((p[9]||'').split(',').filter(x=>/^[A-Z]{2}$/.test(x)).map(x=>WORLD_WAS[x]||x))];
+function filmWorld(id,lib){
+  const hit=id?idIndex().get(id):null, row=hit?FILM_DB[hit[0]]:id&&lib&&lib.rows?lib.rows.get(id):''; if(!row) return null;
+  const p=row.split('|'), c=[...new Set((p[9]||'').split(',').filter(x=>/^[A-Z]{2}$/.test(x)).map(x=>WORLD_WAS[x]||x))];
   return c.length?{c,l:/^[a-z]{2}$/.test(p[10]||'')?p[10]:''}:null;
 }
 function wrName(type,code){ try{ return new Intl.DisplayNames(['en'],{type}).of(code==='cn'?'yue':code)||code; }catch(e){ return code; } }
 function wrappedWorld(s,films){
   const by={}, langs={}; let known=0;
   for(const f of films){
-    const w=filmWorld(f.id); if(!w) continue; known++;
+    const w=filmWorld(f.id,s.from); if(!w) continue; known++;
     for(const c of w.c) (by[c]||(by[c]=[])).push(f);
     if(w.l&&w.l!=='xx') langs[w.l]=(langs[w.l]||0)+1;
   }
@@ -9377,7 +9487,7 @@ function historyExtras(h){
 // rated, and the film of the year, with films as TMDB numbers so a few hundred
 // of them fit in a text message. It sits after the #, which browsers never send
 // to a server, so nothing is uploaded and nothing is kept. Reviews stay out of it.
-const WRAP_SITE='https://andrewpappas99.github.io/', WRAP_HASH=/^#(w|wraw)=/, WRAP_LINK_FILMS=1000, WRAP_LINK_MAX=60000, WRAP_LINK_DEEP=30000;   // films kept, characters, and the rank past which a rebuilt database may have dropped a film
+const WRAP_SITE='https://andrewpappas99.github.io/', WRAP_HASH=/^#(w|wraw)=/, WRAP_LINK_FILMS=1000, WRAP_LINK_MAX=60000, WRAP_LINK_DEEP=.75, WRAP_LINK_ROWS=200;   // films kept, characters, and the share of the core file past which a film brings its own details, for so many films
 let _idIdx=null;     // TMDB id → [database key, popularity rank]
 function idIndex(){
   if(_idIdx) return _idIdx;
@@ -9398,7 +9508,13 @@ function packWrapped(s){
   text.forEach((k,i)=>at.set(k,list.length+i));
   const half=r=>Math.round((r||0)*2).toString(36), jan1=dayNum(s.year+'-01-01'), ix=v=>at.get(idOf(keyOf(v))||keyOf(v));
   let id0=0, d0=0;
-  const crown=wrappedCrown(s), deep=[...new Set(rows.map(keyOf))].filter(k=>idOf(k)&&ids.get(idOf(k))[1]>WRAP_LINK_DEEP).slice(0,200).map(k=>{ const i=k.lastIndexOf('||'); return [at.get(idOf(k)),k.slice(0,i),+k.slice(i+2)||0]; });
+  // Little-known films are in the database's second file, five megabytes that whoever opens this would wait
+  // for, and a rebuilt database may have dropped them. So they come with their row: all of it for the year's
+  // own, and for the rest only what a comparison reads (directors, crowd score, id, poster, votes).
+  const crown=wrappedCrown(s), own=new Set(rows.map(v=>idOf(keyOf(v)))), from=((window.FILM_DB_META||{}).core||20000)*WRAP_LINK_DEEP;
+  const deep=list.filter(id=>ids.get(id)[1]>=from).sort((a,b)=>(own.has(b)-own.has(a))||(ids.get(a)[1]-ids.get(b)[1])).slice(0,WRAP_LINK_ROWS).map(id=>{
+    const k=ids.get(id)[0], i=k.lastIndexOf('||'), row=FILM_DB[k].split('|');
+    return [at.get(id),k.slice(0,i),parseInt(k.slice(i+2),10)||0,(own.has(id)?row:row.map((x,j)=>j===0||j===4||(j>5&&j<9)?x:'').slice(0,9)).join('|')]; });
   return {v:1,n:s.name,y:s.year,p:s.running?1:0,c:cut,...(deep.length?{o:deep}:{}),
     i:list.map(id=>{ const d=id-id0; id0=id; return d.toString(36); }).join(','),
     x:text.map(k=>{ const i=k.lastIndexOf('||'); return [k.slice(0,i),+k.slice(i+2)||0]; }),
@@ -9414,13 +9530,15 @@ async function unpackWrapped(p){
   if(!year) throw new Error('not a Wrapped link');
   let id=0; const ids=str(p.i,40000).split(',').filter(Boolean).slice(0,5000).map(t=>id+=b36(t));
   await loadDBCore();
-  if(ids.some(i=>!idIndex().has(i))) await loadDBTail();
-  const films=[], filmData={}, r=str(p.r,8000), named=x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0].trim()?{name:x[0].slice(0,200),year:Number.isInteger(x[1])&&x[1]>1870&&x[1]<2200?x[1]:null}:null;
-  const deep=new Map((Array.isArray(p.o)?p.o:[]).slice(0,200).filter(Array.isArray).map(x=>[x[0],named(x.slice(1))]));
+  const films=[], filmData={}, rows=new Map(), r=str(p.r,8000), named=x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0].trim()?{name:x[0].slice(0,200),year:Number.isInteger(x[1])&&x[1]>1870&&x[1]<2200?x[1]:null}:null;
+  const deep=new Map((Array.isArray(p.o)?p.o:[]).slice(0,WRAP_LINK_ROWS).filter(Array.isArray).map(x=>[x[0],{film:named(x.slice(1)),row:str(x[3],900).replace(/[<>]/g,'')}]));
+  // Only a film that neither this database nor the link describes is worth waiting for the second file
+  if(ids.some((i,n)=>!idIndex().has(i)&&!(deep.get(n)||{}).row)) await loadDBTail();
   ids.forEach((i,n)=>{
-    const hit=idIndex().get(i); if(!hit){ const f=deep.get(n); films.push(f?{...f,rating:half(r[n])}:null); return; }
-    const k=hit[0], at=k.lastIndexOf('||');
-    films.push({name:k.slice(0,at),year:+k.slice(at+2)||null,rating:half(r[n])}); filmData[k]=parseDBEntry(FILM_DB[k]);
+    const hit=idIndex().get(i), d=deep.get(n)||{}, k=hit?hit[0]:'', at=k.lastIndexOf('||'), film=hit?{name:k.slice(0,at),year:parseInt(k.slice(at+2),10)||null}:d.film;
+    films.push(film?{...film,rating:half(r[n])}:null);
+    const row=hit?FILM_DB[k]:d.row; if(!film||!row) return;
+    rows.set(i,row); const key=film.name+'||'+film.year; if(!filmData[key]) filmData[key]={...parseDBEntry(row),tmdbId:i};
   });
   for(const x of (Array.isArray(p.x)?p.x:[]).slice(0,500))
   { const f=named(x); films.push(f?{...f,rating:half(r[films.length])}:null); }
@@ -9434,8 +9552,12 @@ async function unpackWrapped(p){
   }).filter(Boolean);
   if(diary.length<WRAP_MIN) throw new Error('too few viewings');
   const keyAt=i=>Number.isInteger(i)&&films[i]?films[i].name+'||'+films[i].year:'', crown=keyAt(p.k);
-  return {name:str(p.n,40).trim(),year,running:p.p===1,cut:p.c===1,diary,filmData,ratedOn:{},directors:[],films:films.filter(Boolean),top:(Array.isArray(p.t)?p.t:[]).slice(0,8).map(keyAt),crowns:crown?{[year]:crown}:{}};
+  // A library over the limit kept its best-known films, so down to the least known of those it's still complete (unseenBy)
+  const inYear=new Set(diary.map(v=>v.name+'||'+v.year)), past=p.c===1?ids.reduce((m,i,n)=>{ const hit=idIndex().get(i); return hit&&!inYear.has(keyAt(n))?Math.max(m,hit[1]):m; },0):0;
+  return {name:str(p.n,40).trim(),year,running:p.p===1,cut:p.c===1,past,rows,diary,filmData,ratedOn:{},directors:[],films:films.filter(Boolean),top:(Array.isArray(p.t)?p.t:[]).slice(0,8).map(keyAt),crowns:crown?{[year]:crown}:{}};
 }
+// Whether a film that isn't in someone's library is one they haven't seen
+function unseenBy(lib,id){ if(!lib.cut) return true; const hit=idIndex().get(id); return !!hit&&hit[1]<(lib.past||0); }
 // Made while testing on a computer, a link has to point at the site to be of use to anyone
 function pageURL(){ return /^https:/.test(location.protocol)?location.origin+location.pathname:WRAP_SITE; }
 async function wrappedLink(s){
@@ -9464,13 +9586,13 @@ async function loadWrappedFromHash(){
     document.getElementById('proc-title').textContent='Threading the film…';
     upd(50,'A friend sent you their year in film. Loading the film database it plays from.'); showPage('page-processing');
     const lib=await unpackWrapped(p);
-    if(STATE.runId!==run) return;   // cancelled while it loaded
+    if(STATE.runId!==run){ startDB(); return; }   // cancelled while it loaded
     _friend={lib,wants:false}; if(_group) _group.wants=false;
     showPage(home); if(home==='page-upload') renderResumeCard();
     renderFriendCard(); _friend.wants=home==='page-upload';   // with a library already open, comparing is a button away
     openWrapped(lib.year,lib);
   }catch(e){
-    console.warn('Failed to load a Wrapped link:',e);
+    console.warn('Failed to load a Wrapped link:',e); startDB();
     showPage(home); renderResumeCard();
     setTimeout(()=>showToast('That link didn’t open. It may have been cut short on the way, so ask for it again.'),300);
   }
@@ -9608,8 +9730,33 @@ function myLinks(){
   let v=_links; if(!v) try{ v=JSON.parse(localStorage.getItem(LINKS_KEY)); }catch(e){}
   const today=dayNum(isoDate(new Date())), live=l=>!DIARY_DATE_RE.test(l.at||'')||today-dayNum(l.at)<STORE_DAYS;   // past that the server has dropped it
   const ok=(o,...k)=>o&&typeof o==='object'&&k.every(x=>typeof o[x]==='string'&&/^[\w-]{12,32}$/.test(o[x])), keep=(o,...k)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(e=>ok(e[1],...k)));
-  return {years:Object.fromEntries(Object.entries(keep(v&&v.years,'id','key','own')).filter(e=>live(e[1]))),groups:Object.fromEntries(Object.entries(keep(v&&v.groups,'key','mid','own')).filter(e=>/^[\w-]{12}$/.test(e[0])))};
+  return {years:Object.fromEntries(Object.entries(keep(v&&v.years,'id','key','own')).filter(e=>live(e[1]))),groups:Object.fromEntries(Object.entries(keep(v&&v.groups,'key','mid','own')).filter(e=>/^[\w-]{12}(\.[\w-]{12})?$/.test(e[0])))};
 }
+// Two people can share a browser, so everything put up remembers the diary it came from: a
+// few characters for each viewing, that say nothing by themselves. With another diary open,
+// what's here is someone else's, and yours is kept beside it as "<id>.<a tail of its own>".
+function diarySig(year){
+  const h=STATE._films&&STATE._films.length?getHistory():null;
+  return (h?h.rows.filter(v=>v.y===year):[]).slice(0,1000).map(v=>(wrHash([v.date,v.name,v.rating||0].join('|'))%46656).toString(36).padStart(3,'0')).join('');
+}
+function sameDiary(a,b){
+  const x=new Set(a.match(/.{3}/g)), y=new Set(b.match(/.{3}/g)); let n=0; for(const k of x) if(y.has(k)) n++;
+  return n>=Math.min(x.size,y.size)*.6;   // rated again here and there, or an older export: still the same person
+}
+function findMine(map,id,year,named){
+  const sig=diarySig(year), hit=Object.entries(map).find(([k,m])=>k.split('.')[0]===String(id)&&(!sig||(typeof m.sig==='string'&&m.sig?sameDiary(m.sig,sig):!named||named(m))));
+  return hit?{...hit[1],slot:hit[0]}:null;
+}
+function myYearLink(year){ return findMine(myLinks().years,year,year); }
+function myPlace(g){ return findMine(myLinks().groups,g.id,g.year,m=>{ const lib=(g.libs||[]).find(l=>l.mid===m.mid); return !lib||lib.name===(STATE.userName||'').slice(0,40).trim(); }); }
+// What a friend sees, as one number. A rating changed, or another film of the year, makes it
+// a different number; so does the rest of the library, but only while the year is still going.
+function yearPrint(s){
+  const rows=getHistory().rows.filter(v=>v.y===s.year), of=new Set(rows.map(v=>v.name+'||'+v.filmYear)), crown=wrappedCrown(s);
+  return wrHash([s.name,crown?crown.key:'',s.running?1:0,...rows.map(v=>[v.date,v.name,v.filmYear,v.rating||0,v.revisit?1:0].join('|')).sort(),
+    ...(STATE._films||[]).filter(f=>s.running||of.has(f.name+'||'+f.year)).map(f=>[f.name,f.year,f.rating||0].join('|')).sort()].join('\n'));
+}
+const outOfDate=(m,s)=>Number.isFinite(m.h)?m.h!==yearPrint(s):Number.isFinite(m.n)&&m.n!==s.y.viewings;
 let _links=null;           // where the browser won't store them: kept for this visit, so what was put up can still be sent and taken down
 function saveLinks(l){ try{ localStorage.setItem(LINKS_KEY,JSON.stringify(l)); _links=null; }catch(e){ _links=l; } }
 async function lockBytes(bytes,key){
@@ -9635,18 +9782,19 @@ const yearURL=l=>`${pageURL()}#y=${l.id}${l.key}`, groupURL=(id,key)=>`${pageURL
 function wrBusy(on,label){ const b=_wrap&&document.querySelector('#wr-slide .wr-pill.go'); if(b){ b.disabled=on; if(label) b.textContent=label; } }
 // Pressing the button is what stores it; nothing is sent by looking at the scene
 async function makeYearLink(){
-  const w=_wrap, s=w.s, all=myLinks(), l=all.years[s.year]||{id:wrRandom(9),key:wrRandom(16),own:wrRandom(16)};
+  const w=_wrap, s=w.s, all=myLinks(), id=wrRandom(9), {slot,...l}=myYearLink(s.year)||{slot:all.years[s.year]?s.year+'.'+id:String(s.year),id,key:wrRandom(16),own:wrRandom(16),sig:diarySig(s.year),wait:1};
   wrBusy(true,'Making it…');
+  if(l.wait){ all.years[slot]=l; saveLinks(all); }   // before it's sent: if only the answer gets lost, trying again replaces that copy
   try{
     await store('PUT','/w/'+l.id,l.own,await lockBytes(await yearBytes(s),l.key));
-    all.years[s.year]={...l,at:isoDate(new Date()),n:s.y.viewings}; saveLinks(all);
-  }catch(e){ showToast(e.message); }
+    const now=myLinks(), {wait,...kept}=l; now.years[slot]={...kept,at:isoDate(new Date()),n:s.y.viewings,h:yearPrint(s),sig:diarySig(s.year)}; saveLinks(now);
+  }catch(e){ if(l.wait&&e.status){ const now=myLinks(); delete now.years[slot]; saveLinks(now); } showToast(e.message); }
   if(_wrap===w){ paintWrapped(); focusWrapped('.wr-pill'); }
 }
 async function dropYearLink(){
-  const w=_wrap, all=myLinks(), l=all.years[w.s.year]; if(!l) return;
+  const w=_wrap, l=myYearLink(w.s.year); if(!l) return;
   try{ await store('DELETE','/w/'+l.id,l.own); }catch(e){ if(e.status!==404){ showToast(e.message); return; } }
-  delete all.years[w.s.year]; saveLinks(all); showToast('Taken down. The link no longer opens.');
+  const all=myLinks(); delete all.years[l.slot]; saveLinks(all); showToast('Taken down. The link no longer opens.');
   if(_wrap===w){ paintWrapped(); focusWrapped('.wr-pill'); }
 }
 async function passOn(url,title,text){
@@ -9655,11 +9803,11 @@ async function passOn(url,title,text){
 function wrLinkBox(url){ return `<div class="wr-link">${esc(url.replace(/^https?:\/\//,''))}</div>`; }
 const canPass=()=>typeof navigator.share==='function';
 function sendHTML(s){
-  const l=myLinks().years[s.year], url=l&&yearURL(l), stale=l&&l.n!==s.y.viewings, who=s.name?wrOwn(s.name):'My';
+  const put=myYearLink(s.year), l=put&&!put.wait?put:null, url=l&&yearURL(l), stale=l&&outOfDate(l,s), who=s.name?wrOwn(s.name):'My';
   const pass=`passOn('${url}',${esc(JSON.stringify(`${who} ${s.year} in film`))},${esc(JSON.stringify(`${who==='My'?'My':who} ${s.year} in film. How well do you know my taste?`))})`;
   return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">One more thing</div><div class="wr-t" style="${wrFit('Make a friend',86,24)}">Make a friend<br/>watch it</div>
     ${l?`${wrLinkBox(url)}<div class="wr-pills">${stale?'<button class="wr-pill go" onclick="makeYearLink()">Update it</button>':''}${canPass()?`<button class="wr-pill${stale?'':' go'}" onclick="${pass}">Send it</button>`:''}<button class="wr-pill${canPass()||stale?'':' go'}" onclick="copyLink(Promise.resolve('${url}'))">Copy it</button><button class="wr-pill" onclick="previewWrapped()">See what they see</button><button class="wr-pill" onclick="dropYearLink()">Take it down</button></div>
-      <p>${stale?`You’ve logged more since you made this. Updating keeps the same link.`:`They watch your year, take a quiz on your taste, and can put their own year next to it. It works for ${STORE_DAYS/30} months from ${histDate(l.at||isoDate(new Date()))}.`}</p>`
+      <p>${stale?`Your year has changed since you made this. Updating keeps the same link.`:`They watch your year, take a quiz on your taste, and can put their own year next to it. It works for ${STORE_DAYS/30} months from ${histDate(l.at||isoDate(new Date()))}.`}</p>`
     :`<p>They watch your year, take a quiz on how well they know your taste, and can put their own next to it.</p>
       <div class="wr-pills"><button class="wr-pill go" onclick="makeYearLink()">Make my link</button><button class="wr-pill" onclick="previewWrapped()">See what they see</button></div>
       <p class="wr-fine"><b>What it does:</b> puts a locked copy of your ${s.name?'name, ':''}${s.year} diary and star ratings, not your reviews, on this site’s server for ${STORE_DAYS/30} months. Only someone with the link can unlock it. You can take it down.</p>
@@ -9670,30 +9818,32 @@ function sendHTML(s){
 // One link for the whole chat. Everyone who opens it can add their year to the same
 // place, and it plays as one story about all of them.
 let _group=null;           // {id, key, year, title, libs, wants}: the group this tab opened or started
+let _newGroup=null;        // one being started: pressing again after a dropped connection is the same group
 function groupLibs(){ return _group?_group.libs:[]; }
 function groupName(){ return _group&&_group.title||'The group'; }
 async function startGroup(){
-  const w=_wrap, s=w.s, el=document.getElementById('wr-gname'), title=(el&&el.value||'').trim().slice(0,30), g={id:wrRandom(9),key:wrRandom(16)};
+  const w=_wrap, s=w.s, el=document.getElementById('wr-gname'), title=(el&&el.value||'').trim().slice(0,30), g=_newGroup&&_newGroup.year===s.year?_newGroup:(_newGroup={id:wrRandom(9),key:wrRandom(16),year:s.year});
   wrBusy(true,'Starting it…');
-  const ok=await addToGroup({...g,year:s.year,title},s);
+  const ok=await addToGroup({...g,title},s); if(ok) _newGroup=null;
   if(_wrap===w){ if(ok) openGroup('gjoin'); else paintWrapped(); }
 }
 // Put your year in, or bring it up to date
 async function addToGroup(g,s){
-  const all=myLinks(), mine=all.groups[g.id]||{key:g.key,mid:wrRandom(9),own:wrRandom(16)};
+  const all=myLinks(), mid=wrRandom(9), {slot,...mine}=myPlace(g)||{slot:all.groups[g.id]?g.id+'.'+mid:g.id,key:g.key,mid,own:wrRandom(16),year:s.year,title:g.title||'',sig:diarySig(s.year),wait:1};
+  if(mine.wait){ all.groups[slot]=mine; saveLinks(all); }   // before it's sent, or a lost answer and another try put you in twice
   try{
     const pack=await yearBytes(s,g.title?{g:g.title}:null);
     await store('PUT',`/g/${g.id}/${mine.mid}`,mine.own,await lockBytes(pack,g.key));
-    all.groups[g.id]={...mine,year:s.year,title:g.title||'',n:s.y.viewings}; saveLinks(all);
+    const now=myLinks(), {wait,...kept}=mine; now.groups[slot]={...kept,year:s.year,title:g.title||'',n:s.y.viewings,h:yearPrint(s),sig:diarySig(s.year)}; saveLinks(now);
     const lib=await unpackWrapped(await bytesYear(pack)); lib.mid=mine.mid;
     _group={id:g.id,key:g.key,year:s.year,title:g.title||'',libs:[...(g.libs||[]).filter(x=>x.mid!==mine.mid),lib],wants:false};
     renderFriendCard(); return true;
-  }catch(e){ console.warn('Group:',e); showToast(e.status||/server/.test(e.message)?e.message:'That didn’t work. Try again.'); return false; }
+  }catch(e){ console.warn('Group:',e); if(mine.wait&&e.status){ const now=myLinks(); delete now.groups[slot]; saveLinks(now); } showToast(e.status||/server/.test(e.message)?e.message:'That didn’t work. Try again.'); return false; }
 }
 async function leaveGroup(){
-  const all=myLinks(), m=_group&&all.groups[_group.id]; if(!m) return;
+  const m=groupMine(); if(!m) return;
   try{ await store('DELETE',`/g/${_group.id}/${m.mid}`,m.own); }catch(e){ if(e.status!==404){ showToast(e.message); return; } }
-  delete all.groups[_group.id]; saveLinks(all); _group.libs=_group.libs.filter(l=>l.mid!==m.mid); showToast('Your year is out of the group');
+  const all=myLinks(); delete all.groups[m.slot]; saveLinks(all); _group.libs=_group.libs.filter(l=>l.mid!==m.mid); showToast('Your year is out of the group');
   if(_group.libs.length) openGroup('gjoin'); else { _group=null; closeWrapped(); } renderFriendCard();
 }
 async function fetchGroup(id,key){
@@ -9707,12 +9857,9 @@ async function fetchGroup(id,key){
   return {id,key,year,title:(libs.find(l=>l.title)||{}).title||'',libs:libs.filter(l=>l.year===year),wants:false};
 }
 // Your own year, if you have it open and it isn't in there yet
-function groupMine(){ const m=_group&&myLinks().groups[_group.id]; return m&&_group.libs.some(l=>l.mid===m.mid)?m:null; }
-// Whether the diary that's open has moved on since you put it in; someone else's on this computer hasn't
-function groupStale(m){
-  const y=(getHistory()||{years:[]}).years.find(v=>v.year===_group.year), lib=_group.libs.find(l=>l.mid===m.mid);
-  return !!(y&&lib&&lib.name===(STATE.userName||'').slice(0,40).trim()&&Number.isFinite(m.n)&&m.n!==y.viewings);
-}
+function groupMine(){ const m=_group&&myPlace(_group); return m&&_group.libs.some(l=>l.mid===m.mid)?m:null; }
+// Whether the diary that's open has moved on since you put it in
+function groupStale(m){ const s=STATE._films&&STATE._films.length?wrappedStats(_group.year):null; return !!s&&outOfDate(m,s); }
 function openGroup(at){
   const s=groupStats(_group); showWrappedStory(s);
   if(at&&_wrap){ _wrap.i=Math.max(0,_wrap.slides.findIndex(x=>x.id===at)); paintWrapped(); keepWrappedFocus(); }
@@ -9756,19 +9903,24 @@ const GROUP_AWARDS=[   // [title, how much of it someone has, how to say it]
 function groupAwards(P){
   const all=[];
   GROUP_AWARDS.forEach(([title,of,say],k)=>{
-    const v=P.map(of); if(v.some(x=>x==null||!Number.isFinite(x))) return;
+    // Someone who rates nothing can't win on ratings, and doesn't stop the others
+    const all_=P.map(p=>{ const x=of(p); return Number.isFinite(x)?x:null; }), v=all_.filter(x=>x!=null); if(v.length<2) return;
     const mean=v.reduce((a,b)=>a+b,0)/v.length, sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/v.length), top=Math.max(...v);
-    if(sd<1e-9||v.filter(x=>x===top).length>1||!(P.length>2||Math.abs(top-mean)>Math.abs(mean)*.04)) return;
+    if(sd<1e-9||v.filter(x=>x===top).length>1||!(v.length>2||Math.abs(top-mean)>Math.abs(mean)*.04)) return;
     if(top===0) return;
-    const p=P[v.indexOf(top)]; all.push({k,title,p,say:say(p),z:(top-mean)/sd,lead:Math.abs((top-mean)/(mean||1))});
+    const p=P[all_.indexOf(top)]; all.push({k,title,p,say:say(p),z:(top-mean)/sd,lead:Math.abs((top-mean)/(mean||1))});
   });
   // Clearest wins first, one each until everybody has something, then the rest up to six
   all.sort((a,b)=>(Math.round((b.z-a.z)*20))||(b.lead-a.lead)||(a.k-b.k));
+  // The harshest critic is what the invitation promises, so in a group that one is always given
+  const crit=all.findIndex(a=>a.title==='Harshest critic'); if(P.length>2&&crit>0) all.unshift(...all.splice(crit,1));
   const out=[], has=new Set(); for(const a of all) if(!has.has(a.p)){ has.add(a.p); out.push(a); }
   // Nobody goes home with nothing: whoever is left is known for who or what they watch
-  for(const p of P) if(!has.has(p)){
-    const d=p.s.directors[0], g=p.s.genres[0];
-    out.push({p,z:0,...(d&&d.films>=2?{title:`President of the ${d.name} fan club`,say:`${d.films} films`}:g?{title:`Here for the ${g.key.toLowerCase()}`,say:`${g.n} viewings`}:{title:'Always in the room',say:`${p.s.y.viewings} viewings`})});
+  // A club has one president, whoever has seen the most; the next in line gets their next director
+  const taken=new Set(), lead=p=>(p.s.directors[0]||{films:0}).films;
+  for(const p of P.filter(p=>!has.has(p)).sort((a,b)=>lead(b)-lead(a))){
+    const d=p.s.directors.find(d=>d.films>=2&&!taken.has(d.name)), g=p.s.genres.find(g=>!taken.has(g.key)); taken.add(d?d.name:g?g.key:'');
+    out.push({p,z:0,...(d?{title:`President of the ${d.name} fan club`,say:`${d.films} films`}:g?{title:`Here for the ${g.key.toLowerCase()}`,say:`${g.n} viewing${g.n!==1?'s':''}`}:{title:'Always in the room',say:`${p.s.y.viewings} viewings`})});
   }
   for(const a of all) if(out.length<Math.max(5,P.length)&&!out.includes(a)) out.push(a);
   return out.slice(0,8);
@@ -9777,7 +9929,7 @@ function groupStats(g){
   const taken={}, P=g.libs.map(lib=>{
     let name=lib.name||'Someone'; taken[name]=(taken[name]||0)+1; if(taken[name]>1) name+=' '+taken[name];
     const s=wrappedStats(g.year,lib), ids=new Map(lib.films.map(f=>{ const k=f.name+'||'+f.year, d=lib.filmData[k]; return [d&&d.tmdbId||normTitle(f.name)+'|'+f.year,{key:k,name:f.name,year:f.year,rating:f.rating,poster:d&&d.poster||null,crowd:d&&d.voteAvg||0}]; }));
-    const votes=s.films.map(f=>{ const m=letterboxdDBMatch({name:f.name,year:f.year}); return m?m.data.votes:null; }).filter(v=>v!=null);
+    const votes=s.films.map(f=>(lib.filmData[f.key]||{}).votes).filter(v=>v!=null);
     return {name,lib,s,ids,rare:votes.length?votes.filter(v=>v<WRAP_OBSCURE).length/votes.length:null};
   });
   // First names where they're enough to tell people apart
@@ -9786,13 +9938,13 @@ function groupStats(g){
   const rated=pairs.filter(x=>x.match!=null).sort((a,b)=>b.match-a.match);
   for(const p of P){ const m=rated.filter(x=>x.a===p||x.b===p); p.with=m.length?Math.round(m.reduce((a,x)=>a+x.match,0)/m.length):null; }
   // Every film anyone rated, and who gave it what
-  const by=new Map(); P.forEach(p=>{ for(const [id,f] of p.ids){ const x=by.get(id)||by.set(id,{...f,by:[],seen:0}).get(id); x.seen++; if(f.rating>0) x.by.push({p,r:f.rating}); if(!x.poster&&f.poster) x.poster=f.poster; } });
+  const by=new Map(); P.forEach(p=>{ for(const [id,f] of p.ids){ const x=by.get(id)||by.set(id,{...f,id,by:[],seen:0}).get(id); x.seen++; if(f.rating>0) x.by.push({p,r:f.rating}); if(!x.poster&&f.poster) x.poster=f.poster; } });
   const films=[...by.values()]; for(const x of films){ const r=x.by.map(b=>b.r); x.lo=Math.min(...r); x.hi=Math.max(...r); x.mean=r.reduce((a,b)=>a+b,0)/(r.length||1); }
   const cmp=(...fs)=>(a,b)=>{ for(const f of fs){ const d=f(b)-f(a); if(Math.abs(d)>1e-9) return d; } return a.name<b.name?-1:1; };
   const canon=films.filter(x=>x.by.length>=Math.max(2,Math.ceil(n*.6))&&x.lo>=4).sort(cmp(x=>x.by.length,x=>x.mean,x=>x.crowd)).slice(0,6);
   const fights=films.filter(x=>x.by.length>=2&&x.hi-x.lo>=DUO_FIGHT).sort(cmp(x=>(x.hi-x.lo)*Math.sqrt(x.by.length),x=>x.crowd));
-  // Loved by someone, missed by nearly everyone. A trimmed library can't say what it hasn't seen.
-  const night=P.some(p=>p.lib.cut)?[]:films.filter(x=>x.by.length&&x.lo>=4.5&&x.seen<=Math.max(1,Math.floor(n/3))&&x.poster).sort(cmp(x=>x.mean,x=>x.crowd)).slice(0,3);
+  // Loved by someone, missed by nearly everyone: a trimmed library counts as missing only what it surely hasn't seen
+  const night=films.filter(x=>x.by.length&&x.lo>=4.5&&x.seen<=Math.max(1,Math.floor(n/3))&&x.poster&&P.every(p=>p.ids.has(x.id)||unseenBy(p.lib,x.id))).sort(cmp(x=>x.mean,x=>x.crowd)).slice(0,3);
   // Directors by how many of you watched them this year, then how much
   const dir={}; P.forEach(p=>p.s.films.forEach(f=>{ for(const name of dirsOf(p.lib.filmData[f.key])){ const x=dir[name]||(dir[name]={name,who:[],viewings:0,all:new Set(),face:null}); if(!x.who.includes(p.short)) x.who.push(p.short); x.viewings+=f.count; x.all.add(f.key); if(f.poster&&(!x.face||f.rating>x.face.rating)) x.face=f; } }));
   const dirs=Object.values(dir).filter(d=>d.who.length>=2&&d.all.size>=2).sort(cmp(d=>d.who.length,d=>d.all.size,d=>d.viewings)).slice(0,4);
@@ -9818,7 +9970,7 @@ function groupSlides(s){
   const out=[], n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, P=s.P, names=P.map(p=>p.name), short=(t,k)=>esc(svgTrunc(t,k||12)), solo=s.n===1;
   const add=(id,ms,say,html,edge)=>out.push({id,ms,say,html:typeof html==='function'?html:()=>html,hold:!ms,edge:edge||[]});
   const last=GROUP_INKS[(Math.min(P.length,8)-1)%6], shown=P.slice(0,8), many=shown.length>4, all=k=>k===s.n?(s.n===2?'both of you':`all ${s.n} of you`):`${k} of you`;
-  add('gopen',solo?0:5200,`${s.title}, ${s.year}. Starring ${dirsLabel(names)}.`,`<div class="wr-vs wr-cast">${shown.map((p,i)=>`<div style="background:${GROUP_INKS[i%6][0]};color:${GROUP_INKS[i%6][1]};${shown.length>4?(i?i===shown.length-1?'flex-grow:1.4;':'':'flex-grow:2;'):''}animation-delay:${(i*.22).toFixed(2)}s">${i?'':`<div class="wr-v">${s.named?esc(s.title)+', ':''}${s.year}${solo?'':', starring'}</div>`}<div class="wr-t" style="font-size:min(${(86/(Math.max(3,Math.min(14,p.short.length))*.4)).toFixed(1)}cqw,${many?8.4:15}cqh)">${esc(p.short)}</div></div>`).join('')}</div>`,[GROUP_INKS[0][1],last[1],last[0]]);
+  add('gopen',solo?0:5200,`${s.title}, ${s.year}. Starring ${dirsLabel(names)}.`,`<div class="wr-vs wr-cast">${shown.map((p,i)=>`<div style="background:${GROUP_INKS[i%6][0]};color:${GROUP_INKS[i%6][1]};${shown.length>4?(i?i===shown.length-1?'flex-grow:1.4;':'':'flex-grow:2;'):''}animation-delay:${(i*.22).toFixed(2)}s">${i?'':`<div class="wr-v">${s.named?esc(svgTrunc(s.title,many?18:30))+', ':''}${s.year}${solo?'':', starring'}</div>`}<div class="wr-t" style="font-size:min(${(86/(Math.max(3,Math.min(14,p.short.length))*.4)).toFixed(1)}cqw,${many?8.4:15}cqh)">${esc(p.short)}</div></div>`).join('')}</div>`,[GROUP_INKS[0][1],last[1],last[0]]);
   if(!solo){
     add('gtotal',8500,`Together: ${n(s.viewings,'viewing')}, ${n(s.hours,'hour')}.`,()=>{ const wall=s.wall.slice(0,WRAP_WALL_MAX), cols=Math.max(4,Math.ceil(Math.sqrt(wall.length*.86)));
       return `<div class="wr-wall" style="--c:${cols}">${wall.map((f,i)=>wrPoster(f,'w92',`animation-delay:${(i*Math.min(.03,2.4/wall.length)).toFixed(3)}s`)).join('')}</div><div class="wr-pad wr-over"><div class="wr-v">Between the ${s.n===2?'two':s.n} of you</div><div class="wr-t wr-ac" style="font-size:44cqw;line-height:.84">${wrCount(s.hours)}</div><div class="wr-t" style="font-size:13cqw">hours of film</div>
@@ -9851,22 +10003,22 @@ function groupJoinHTML(s){
   const g=_group, url=g&&groupURL(g.id,g.key), mine=g&&groupMine(), have=STATE._films&&STATE._films.length, full=s.n>=GROUP_MAX, stale=mine&&groupStale(mine);
   const pass=url&&`passOn('${url}',${esc(JSON.stringify(s.title))},${esc(JSON.stringify(`Add your ${s.year} in film to ours`))})`;
   return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">${s.n===1?'One in so far':`${s.n} in so far`}</div><div class="wr-t" style="${wrFit(mine?'Who’s missing?':'Get in there',88,26)}">${mine?'Who’s missing?':'Get in there'}</div>
-    <p>${s.P.map(p=>`<b>${esc(p.name)}</b>`).join(', ')}.</p>
-    ${mine?`${wrLinkBox(url)}<div class="wr-pills">${canPass()?`<button class="wr-pill go" onclick="${pass}">Send the link</button>`:''}<button class="wr-pill${canPass()?'':' go'}" onclick="copyLink(Promise.resolve('${url}'))">Copy the link</button>${stale?'<button class="wr-pill" onclick="joinGroup()">Update mine</button>':''}<button class="wr-pill" onclick="refreshGroup()">Check for more</button><button class="wr-pill" onclick="leaveGroup()">Take me out</button></div><p>${stale?'You’ve logged more since you joined. ':''}Drop it in the chat. Everyone who opens it can add their year, and the story updates for all of you.</p>`
+    <p>${!mine&&s.n===1?`<b>${esc(s.P[0].name)}</b> started a group for ${s.year} in film. Add your year and it plays as one story about all of you: who’s the harshest critic, who are secretly twins, and what to watch next.`:s.P.map(p=>`<b>${esc(p.name)}</b>`).join(', ')+'.'}</p>
+    ${mine?`${wrLinkBox(url)}<div class="wr-pills">${canPass()?`<button class="wr-pill go" onclick="${pass}">Send the link</button>`:''}<button class="wr-pill${canPass()?'':' go'}" onclick="copyLink(Promise.resolve('${url}'))">Copy the link</button>${stale?'<button class="wr-pill" onclick="joinGroup()">Update mine</button>':''}<button class="wr-pill" onclick="refreshGroup()">Check for more</button><button class="wr-pill" onclick="leaveGroup()">Take me out</button></div><p>${stale?'Your year has changed since you joined. ':''}Drop it in the chat. Everyone who opens it can add their year, and the story updates for all of you.</p>`
     :`<div class="wr-pills"><button class="wr-pill go"${full?' disabled':''} onclick="joinGroup()">${full?'It’s full':`Add my ${s.year}`}</button>${s.n===1?`<button class="wr-pill" onclick="watchMember(0)">Watch ${esc(svgTrunc(wrOwn(s.P[0].name),14))}</button>`:''}</div>
-      <p class="wr-fine">${have?'It uses the diary you already have open.':'It takes your own Letterboxd export.'} Adding yours puts a locked copy of your ${s.year} diary and star ratings, not your reviews, on this site’s server for ${STORE_DAYS/30} months. Only people with this link can open it, and you can take it out.</p>`}</div>`;
+      <p class="wr-fine">${full?`A group holds ${GROUP_MAX} people. For you to join, someone has to take theirs out.`:`${have?'It uses the diary you already have open.':'It takes your own Letterboxd export.'} Adding yours puts a locked copy of your ${s.year} diary and star ratings, not your reviews, on this site’s server for ${STORE_DAYS/30} months. Only people with this link can open it, and you can take it out.`}</p>`}</div>`;
 }
 async function refreshGroup(){
   const w=_wrap, g=_group; wrBusy(true);
-  try{ const was=g.libs.length, now=await fetchGroup(g.id,g.key), m=myLinks().groups[g.id], me=m&&g.libs.find(l=>l.mid===m.mid);
-    if(me&&!now.libs.some(l=>l.mid===me.mid)&&now.year===g.year) now.libs.push(me);   // the server can take a minute to list what was just added
+  try{ const was=g.libs.length, now=await fetchGroup(g.id,g.key), here=new Set(Object.entries(myLinks().groups).filter(e=>e[0].split('.')[0]===g.id).map(e=>e[1].mid));
+    if(now.year===g.year) now.libs.push(...g.libs.filter(l=>here.has(l.mid)&&!now.libs.some(x=>x.mid===l.mid)));   // the server can take a minute to list what was just added
     _group=now; renderFriendCard(); if(_wrap!==w) return;
     if(now.libs.length>was) openGroup(''); else { paintWrapped(); showToast('Nobody new yet'); }
   }catch(e){ showToast(e.message); if(_wrap===w) paintWrapped(); }
 }
 // The scene that starts one, at the end of your own year
 function groupHTML(s){
-  const mine=Object.entries(myLinks().groups).filter(([,g])=>g.year===s.year).slice(-3);
+  const mine=[...new Map(Object.entries(myLinks().groups).filter(([,g])=>g.year===s.year&&!g.wait).map(([k,g])=>[k.split('.')[0],g]))].slice(-3);
   return `<div class="wr-pad" style="justify-content:center"><div class="wr-v">Better with company</div><div class="wr-t" style="font-size:min(25cqw,13.5cqh);line-height:.88">Get the group together</div>
     <p>One link for the whole chat. Everyone adds their year and it plays as one film: who’s the harshest critic, who are secretly twins, and what you should all watch next.</p>
     ${mine.map(([id,g])=>`<div class="wr-pills"><button class="wr-pill go" onclick="location.hash='#g=${esc(id)}${esc(g.key)}'">Open ${esc(g.title||'your group')}</button></div>`).join('')}
@@ -9894,14 +10046,14 @@ async function loadStoredFromHash(){
     document.getElementById('proc-title').textContent='Threading the film…';
     upd(50,m[1]==='y'?'A friend sent you their year in film.':'Gathering the group.'); showPage('page-processing');
     if(m[1]==='g'){
-      const g=await fetchGroup(m[2],m[3]); if(STATE.runId!==run) return;
+      const g=await fetchGroup(m[2],m[3]); if(STATE.runId!==run){ startDB(); return; }
       _group=g; if(_friend){ _friend.wants=false; _friend.quiet=true; } back(); renderFriendCard(); openGroup(g.libs.length>1?'':'gjoin'); return;
     }
     const blob=new Uint8Array(await (await store('GET','/w/'+m[2])).arrayBuffer()), lib=await unpackWrapped(await bytesYear(await unlockBytes(blob,m[3])));
-    if(STATE.runId!==run) return;
+    if(STATE.runId!==run){ startDB(); return; }
     _friend={lib,wants:false}; if(_group) _group.wants=false; back(); renderFriendCard(); _friend.wants=home==='page-upload'; openWrapped(lib.year,lib);
   }catch(e){
-    console.warn('Failed to open a stored link:',e); back(); if(home==='page-results') clearHash();   // or the same link again would be no change of address
+    console.warn('Failed to open a stored link:',e); startDB(); back(); if(home==='page-results') clearHash();   // or the same link again would be no change of address
     const said=e.status||/^(That|The|Too)/.test(e.message)?e.message:'That link didn’t open. It may have been cut short on the way, so ask for it again.'; setTimeout(()=>showToast(said),300);
   }
 }
@@ -9925,14 +10077,14 @@ function duoStats(lib){
   const n=both.length, mean=l=>l.reduce((a,x)=>a+x,0)/(l.length||1), by=(...fs)=>(a,b)=>{ for(const f of fs){ const d=f(b)-f(a); if(d) return d; } return a.name<b.name?-1:1; };
   const gap=mean(both.map(x=>Math.abs(x.gap))), low=x=>Math.min(x.a,x.b);
   // What one of you rates highest and the other hasn't seen
-  const push=(from,fromData,to)=>[...from].filter(([id,f])=>f.rating>=4&&!to.has(id)).map(([,f])=>({...film(fromData,f),rating:f.rating})).filter(f=>f.poster).sort(by(f=>f.rating,f=>f.crowd)).slice(0,3);
+  const push=(from,fromData,to,sure)=>[...from].filter(([id,f])=>f.rating>=4&&!to.has(id)&&(!sure||sure(id))).map(([,f])=>({...film(fromData,f),rating:f.rating})).filter(f=>f.poster).sort(by(f=>f.rating,f=>f.crowd)).slice(0,3);
   const day=new Set((STATE._diary||[]).map(v=>v.date+idOf(fd,v)));
   const s={duo:true,year:lib.year,me:STATE.userName||'You',them:lib.name||'Your friend',directors:[],common,n,
     match:n>=DUO_MIN?Math.max(0,Math.min(100,Math.round((1-gap/2)*100))):null, lean:n?mean(both.map(x=>x.gap)):0,
     loved:both.filter(x=>low(x)>=4).sort(by(low,x=>x.a+x.b,x=>x.crowd)).slice(0,12),
     fights:both.filter(x=>Math.abs(x.gap)>=DUO_FIGHT).sort(by(x=>Math.abs(x.gap),x=>x.crowd)).slice(0,3),
     ground:Object.entries(people).filter(e=>e[1].length>=3).map(([name,l])=>({name,n:l.length,a:mean(l.map(x=>x.a)),b:mean(l.map(x=>x.b))})).sort(by(d=>Math.min(d.a,d.b)*Math.log2(1+d.n))).slice(0,4),
-    toMe:push(theirs,lib.filmData,mine), toThem:lib.cut?[]:push(mine,fd,theirs),   // a trimmed library can't say what they haven't seen
+    toMe:push(theirs,lib.filmData,mine), toThem:push(mine,fd,theirs,id=>unseenBy(lib,id)),
     same:lib.diary.filter(v=>day.has(v.date+idOf(lib.filmData,v))).map(v=>({name:v.name,date:v.date}))};
   s.films=[...s.loved,...s.fights]; s.big=[...s.loved.slice(0,4),...s.fights.slice(0,1)];
   return s;
@@ -9957,7 +10109,7 @@ function duoSlides(s){
     const l=s.loved.slice(0,s.loved.length>=12?12:s.loved.length>=9?9:s.loved.length>=6?6:3), top=l.filter(x=>x.a===5&&x.b===5).length;
     add('both',9000,`You both love ${l.map(x=>x.name).join(', ')}.`,
       `<div class="wr-pad" style="justify-content:center"><div class="wr-v">No arguments here</div><div class="wr-t" style="font-size:20cqw">You both love</div>
-        <div class="wr-shelf" style="--h:${l.length>9?14:l.length>6?22:l.length>3?30:34}cqh">${l.map((x,i)=>`<span style="animation-delay:${(.3+i*.12).toFixed(2)}s">${wrPoster(x,'w185')}</span>`).join('')}</div>
+        <div class="wr-shelf" style="--h:min(${l.length>9?14:l.length>6?22:l.length>3?30:34}cqh,(100cqh - 316px)/${Math.ceil(l.length/3)})">${l.map((x,i)=>`<span style="animation-delay:${(.3+i*.12).toFixed(2)}s">${wrPoster(x,'w185')}</span>`).join('')}</div>
         <p>${top===l.length?'Five stars each, all of them.':top?`${top} of them got five stars from each of you.`:'Four stars or better from each of you.'} <b>${esc(l[0].name)}</b> leads the way.</p></div>`);
   }
   if(s.fights.length){
@@ -9971,7 +10123,7 @@ function duoSlides(s){
   if(s.ground.length){
     const g=s.ground[0];
     add('ground',8000,`Common ground: ${s.ground.map(d=>`${d.name}, ${d.n} films`).join('; ')}.`,
-      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">What you can agree on</div><div class="wr-t wr-ac" style="${wrFit(g.name.split(' ').reduce((m,w)=>w.length>m.length?w:m,''),88,30)};line-height:.86;margin:1cqh 0 3cqh">${esc(g.name)}</div>
+      `<div class="wr-pad" style="justify-content:center"><div class="wr-v">What you can agree on</div><div class="wr-t wr-ac" style="font-size:min(${Math.min(30,88/(Math.max(2,...g.name.split(' ').map(w=>w.length))*.4)).toFixed(1)}cqw,${(42/g.name.split(' ').length).toFixed(1)}cqh);line-height:.86;margin:1cqh 0 3cqh">${esc(g.name)}</div>
         <div class="wr-row" style="opacity:.75;font-size:13px"><span></span><i>${short(s.me,9)}</i><i>${short(s.them,9)}</i></div>
         ${s.ground.map(d=>`<div class="wr-row"><span>${esc(d.name)}<small>${d.n} films you’ve both rated</small></span><i><em>${d.a.toFixed(1)}</em></i><i><em>${d.b.toFixed(1)}</em></i></div>`).join('')}</div>`);
   }
@@ -10182,12 +10334,30 @@ function validateShare(p){
 
 const SHARE_RE=/^#(s|share)=/;
 function hasShareHash(){ return SHARE_RE.test(window.location.hash); }
+// Drops the #s= hash, so a refresh doesn't reopen someone else's Rushmore
+function clearShareHash(){
+  try{ history.replaceState(null,'',window.location.pathname+window.location.search); }catch(e){}
+  document.title='Cinematic Mount Rushmore';
+}
+// Out of a shared view: back to your own results if they're open, else the upload page
+function leaveShare(){
+  clearShareHash(); startDB();
+  if(STATE._byDir) showPage('page-results');
+  else { showPage('page-upload'); renderResumeCard(); }
+}
+// A link that won't open must not take you away from results (or an analysis) already on screen
+function shareFailed(msg){
+  const busy=['page-results','page-processing'].some(id=>document.getElementById(id).classList.contains('active'));
+  if(busy) clearShareHash(); else leaveShare();
+  setTimeout(()=>showToast(msg),300);
+  return false;
+}
 
 async function loadShareFromHash(){
   const hash=window.location.hash;
   const m=hash.match(SHARE_RE);
   if(!m) return false;
-  if(hash.length>8000){ showPage('page-upload'); setTimeout(()=>showToast('Share link is too long — it may be corrupted.'),300); return false; }
+  if(hash.length>8000) return shareFailed('Share link is too long — it may be corrupted.');
   try{
     const compressed=m[1]==='s';
     let bytes=b64decode(decodeURIComponent(hash.slice(m[0].length)));
@@ -10198,10 +10368,8 @@ async function loadShareFromHash(){
     return true;
   }catch(e){
     console.warn('Failed to load share data from URL:',e);
-    showPage('page-upload');
     // A truncated link is the likeliest cause — some messaging apps cut long URLs.
-    setTimeout(()=>showToast('Could not load share link — it may have been cut short in transit.'),300);
-    return false;
+    return shareFailed('Could not load share link — it may have been cut short in transit.');
   }
 }
 
@@ -10214,7 +10382,7 @@ function renderShareView(shareState){
   if(genres.length){
     strip.style.display='';
     document.getElementById('share-genre-chips').innerHTML=genres.map(g=>
-      `<div style="display:flex;align-items:center;gap:6px;background:#111120;border:1px solid #1e1e2e;border-radius:20px;padding:4px 12px"><span style="color:#c8c0b0;font-size:12px">${esc(g.genre)}</span><span style="color:#c8a84077;font-size:10px">${esc(String(g.count))}</span></div>`
+      `<div style="display:flex;align-items:center;gap:6px;background:#111120;border:1px solid #1e1e2e;border-radius:20px;padding:4px 12px"><span style="color:#c8c0b0;font-size:12px">${esc(g.genre)}</span><span style="color:#ab9038;font-size:11px">${esc(String(g.count))}</span></div>`
     ).join('');
   } else { strip.style.display='none'; }
   ['directors','writers','actors'].forEach(cat=>{
@@ -10230,21 +10398,13 @@ function renderShareCatPanel(data,cat,userName,filter){
   const cards=top4.map((d,i)=>{
     const rc=RANK_COLORS[i]||'#9999bb';
     const films=(d.topFilms||[]).map(f=>`<div style="color:#b2b2c4;font-size:11px;margin-top:2px">${esc(f.name)}${f.year?' ('+f.year+')':''} ${f.rating?'★'+f.rating:''}</div>`).join('');
-    return `<div style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:12px;padding:18px;flex:1;min-width:160px"><div style="color:${rc};font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:6px">#${i+1}</div><div style="font-size:15px;font-weight:600;color:#f0e8d8;margin-bottom:4px">${esc(d.name)}</div><div style="color:#9595aa;font-size:12px;margin-bottom:6px">${d.filmCount} films${d.avgRating>0?' · ★'+d.avgRating.toFixed(1):''}</div>${films}</div>`;
+    return `<div style="background:#0d0d1c;border:1px solid #1a1a2e;border-radius:12px;padding:18px;flex:1;min-width:160px"><div style="color:${rc};font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:6px">#${i+1}</div><div style="font-size:15px;font-weight:600;color:#f0e8d8;margin-bottom:4px">${esc(d.name)}</div><div style="color:#9595aa;font-size:12px;margin-bottom:6px">${d.filmCount} films${d.avgRating>0?' · ★'+d.avgRating.toFixed(1):''}</div>${films}</div>`;
   }).join('');
   // The mountain is the point of the page; the shared view used to drop it.
   const mountain=buildInlineSVG(top4.map(d=>({name:d.name,score:0})),rushLabel,d=>{ const x=top4.find(t=>t.name===d.name); return x&&x.avgRating>0?'★ '+x.avgRating.toFixed(1):''; },'12px');
   return `<div class="share-banner"><div><div style="color:#f0e8d8;font-size:15px;font-weight:bold;margin-bottom:4px">${esc(rushLabel)}</div><div style="color:#9595aa;font-size:12px">Scored from Letterboxd data</div></div><button class="share-copy-btn" onclick="navigator.clipboard.writeText(window.location.href).then(()=>showToast('Link copied!')).catch(()=>prompt('Copy this link:',window.location.href))">🔗 Copy Link</button></div>
     <div style="border:1px solid #1c1c2c;border-radius:12px;overflow:hidden">${mountain}</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px">${cards}</div>`;
-}
-
-// Leaving the shared view drops the #s= hash, so a refresh lands on the upload
-// page rather than reopening someone else's Rushmore.
-function leaveShare(){
-  try{ history.replaceState(null,'',window.location.pathname+window.location.search); }catch(e){}
-  document.title='Cinematic Mount Rushmore';
-  showPage('page-upload'); renderResumeCard();
 }
 
 function switchShareCat(cat){
@@ -10260,20 +10420,24 @@ STATE._filmog=loadFilmogCache();   // exact filmographies fetched in earlier ses
 // after this script block — so wait for the parser rather than running inline.
 // Running early made every share link fail as "corrupted": renderShareView threw
 // on a null element and the catch reported it as a bad payload.
+// The database (core, then tail) and this region's streaming file, ahead of the
+// first watchlist render. Safe to call again.
+function startDB(){ loadDBTail(); bakedProviders(); }
 function initApp(){
   updateConfigBadge();
   applyWeightsOpen();
   paintWeightsBadge();
   registerDBCache();
-  loadDBTail();
-  bakedProviders();   // this region's streaming file, ahead of the first watchlist render
+  // A shared Rushmore needs none of its eight megabytes until you leave it (leaveShare)
+  // A friend's year plays from the core alone, and the rest follows once it's closed (closeWrapped)
+  if(hasWrappedHash()||hasStoredHash()) loadDBCore(); else if(!hasShareHash()) startDB();
   // Decoding a compressed link is async, so decide on the hash synchronously and
   // only fall back to the upload page if the decode actually fails.
   if(hasWrappedHash()){ loadWrappedFromHash(); return; }
   if(hasStoredHash()){ loadStoredFromHash(); return; }
   if(SEAL_HASH.test(location.hash)){ loadSealFromHash(); return; }
   if(!hasShareHash()){ showPage('page-upload'); renderResumeCard(); return; }
-  loadShareFromHash().then(ok=>{ if(!ok){ showPage('page-upload'); renderResumeCard(); } });
+  loadShareFromHash();   // a link that won't open falls back to the upload page itself
 }
 
 // The database files are fourteen megabytes. A service worker serves them from the browser's
@@ -10292,7 +10456,8 @@ function registerDBCache(){
 // reload, behind a notice that Wrapped covered: the week countries arrived, its map
 // seemed to be missing. Now the page switches over by itself, once nothing is halfway
 // through that a redraw would disturb. The worker announces each of the two files as it
-// lands; a pair from different builds is left for the second announcement.
+// lands; a pair from different builds is left for the second announcement, and a pair
+// holding exactly what's already loaded is not news.
 const DB_CACHE='cmr-db-v2';   // sw.js's CACHE
 let _newDBTimer=null;
 function newDBSoon(ms){ clearTimeout(_newDBTimer); _newDBTimer=setTimeout(useNewDB,ms); }
@@ -10305,7 +10470,7 @@ async function useNewDB(){
   try{
     const c=await caches.open(DB_CACHE), [core,tail]=await Promise.all(['film-db-core.js','film-db-tail.js'].map(async f=>{ const r=await c.match(f); return r?r.text():''; }));
     const db=readDBFiles(core,tail);
-    if(!db) return false;
+    if(!db||sameDB(db)) return false;
     if(dbInUse()){ newDBSoon(1000); return false; }   // something was opened while the files were read
     for(const k in FILM_DB) delete FILM_DB[k];
     for(const part of [db.core,db.tail]) for(const k in part) FILM_DB[k]=part[k];
@@ -10315,6 +10480,11 @@ async function useNewDB(){
     if(STATE._films) rematchMisses();   // films it lacked last week may be in it now, and it says how many
     return true;
   }catch(e){ console.warn('New database not used',e); offerDBReload(); return false; }
+}
+function sameDB(db){
+  const parts=[db.core,db.tail];
+  return parts.reduce((n,p)=>n+Object.keys(p).length,0)===Object.keys(FILM_DB).length
+    &&parts.every(p=>Object.keys(p).every(k=>FILM_DB[k]===p[k]));
 }
 // The two files as build-db.js writes them, read as data. Null unless they're one build.
 function readDBFiles(core,tail){
@@ -10336,7 +10506,7 @@ function offerDBReload(){
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initApp);
 else initApp();
-window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(); else if(hasWrappedHash()) loadWrappedFromHash(); else if(hasStoredHash()) loadStoredFromHash(); else if(SEAL_HASH.test(location.hash)) loadSealFromHash(); });
+window.addEventListener('hashchange',()=>{ if(hasShareHash()) return void loadShareFromHash(); startDB(); if(hasWrappedHash()) loadWrappedFromHash(); else if(hasStoredHash()) loadStoredFromHash(); else if(SEAL_HASH.test(location.hash)) loadSealFromHash(); else if(!location.hash&&document.getElementById('page-share').classList.contains('active')) leaveShare(); });   // Back, out of a shared view
 </script>
 
 <!-- ══════════════════════════════════ HOW IT WORKS MODAL -->
@@ -10394,7 +10564,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
 
     <div style="margin-bottom:18px">
       <div style="color:#c8c0b0;font-size:13px;font-weight:bold;margin-bottom:8px">Your Data</div>
-      <div style="color:#b2b2c4;font-size:13px;line-height:1.8">Your Letterboxd export is processed entirely in your browser. Nothing is sent to any server except the TMDB API for director/writer/actor and streaming lookups — and, once your Letterboxd username is linked, a check of your public Letterboxd diary feed for films logged since your last visit, which goes through this site's own small relay because Letterboxd doesn't allow pages to read it directly. Your API key is stored only in your browser's localStorage and never leaves your device. If you press Make my link or start a group in Wrapped, your name, that year’s diary and your star ratings are locked in your browser and the locked copy is kept on this site’s own server for six months. The key is part of the link, so only people you give the link to can open it, and you can take it down. The long link stores nothing: it carries the same things inside itself. Your reviews are never included in either. Your last analysis is remembered in this browser too, so a refresh doesn't mean re-uploading — use <b style="color:#c8c0b0">Forget</b> on the upload page to remove it along with the API key, fetched filmographies and streaming lookups, which is worth doing on a shared computer.</div>
+      <div style="color:#b2b2c4;font-size:13px;line-height:1.8">Your Letterboxd export is processed entirely in your browser. Nothing is sent to any server except the TMDB API for director/writer/actor and streaming lookups — and, once your Letterboxd username is linked, a check of your public Letterboxd diary feed for new logs and changed ratings since your last visit, which goes through this site's own small relay because Letterboxd doesn't allow pages to read it directly. Your API key is stored only in your browser's localStorage and never leaves your device. If you press Make my link or start a group in Wrapped, your name, that year’s diary and your star ratings are locked in your browser and the locked copy is kept on this site’s own server for six months. The key is part of the link, so only people you give the link to can open it, and you can take it down. The long link stores nothing: it carries the same things inside itself. Your reviews are never included in either. Your last analysis is remembered in this browser too, so a refresh doesn't mean re-uploading — use <b style="color:#c8c0b0">Forget</b> on the upload page to remove it along with the API key, fetched filmographies and streaming lookups, which is worth doing on a shared computer.</div>
     </div>
 
     <div style="margin-bottom:18px">
@@ -10437,10 +10607,9 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
         shrunk toward neutral when you've only seen one or two, with a little credit for how often you seek them out —
         plus its TMDB rating. The sliders set how much each one counts; the length chips and
         <b style="color:#c8c0b0">🎲 Surprise me</b> (a random pick from your ten best matches) help when it's time to choose.
-        With a TMDB key each card shows <b style="color:#c8c0b0">where it's streaming</b> in your country, your picked
+        Each card shows <b style="color:#c8c0b0">where it's streaming</b> in the US, UK, Canada and Australia; anywhere else needs a free TMDB key (⚙ Setup). Your picked
         <b style="color:#c8c0b0">📺 services</b> are highlighted, and <b style="color:#c8c0b0">On my services</b> narrows the
-        watchlist to what you can put on now. Streaming data comes from JustWatch, via TMDB, and is cached in this browser
-        for a few days. <b style="color:#c8c0b0">Where to watch</b> links open JustWatch itself.
+        watchlist to what you can put on now. Streaming data comes from JustWatch, via TMDB, and is refreshed weekly. <b style="color:#c8c0b0">Where to watch</b> links open JustWatch itself.
       </div>
     </div>
 
@@ -10504,7 +10673,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
   <div id="share-genre-strip" style="display:none;background:#080810;border-bottom:1px solid #111120;padding:14px 0">
     <div class="wrap">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span style="color:#8c8ca2;font-size:10px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Top Genres</span>
+        <span style="color:#8c8ca2;font-size:11px;letter-spacing:3px;text-transform:uppercase;flex-shrink:0">Top Genres</span>
         <div id="share-genre-chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
     </div>
@@ -10513,7 +10682,7 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) loadShareFromHash(
   <div id="share-cat-writers"   class="wrap" style="padding-top:28px;padding-bottom:60px;display:none"></div>
   <div id="share-cat-actors"    class="wrap" style="padding-top:28px;padding-bottom:60px;display:none"></div>
   <div style="background:#06060f;border-top:1px solid #151525;padding:40px 20px;text-align:center">
-    <div style="color:#8c8ca2;font-size:10px;letter-spacing:5px;text-transform:uppercase;margin-bottom:12px">Built with</div>
+    <div style="color:#8c8ca2;font-size:11px;letter-spacing:5px;text-transform:uppercase;margin-bottom:12px">Built with</div>
     <div style="font-family:'Playfair Display',Georgia,serif;font-size:26px;color:#f0e8d8;font-weight:700;margin-bottom:6px">Cinematic Mount Rushmore</div>
     <div style="color:#9595aa;font-size:14px;margin-bottom:24px">Find the directors, writers &amp; actors who define your taste — scored from your Letterboxd data.</div>
     <button class="btn-gold" onclick="leaveShare()" style="font-size:16px;padding:14px 32px">Make Your Own →</button>
