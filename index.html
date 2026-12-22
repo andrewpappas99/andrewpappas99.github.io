@@ -136,9 +136,11 @@ body.no-posters .poster{display:none}
    measured off the stage (cqw/cqh), and it never gets shorter than a scene needs:
    a phone on its side scrolls instead of squashing. */
 @property --wr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-#wrapped{padding:0;background:#030308f2}
+/* manipulation: two quick taps are two scenes on, not Safari zooming in */
+#wrapped{padding:0;background:#030308f2;touch-action:manipulation}
+.wr-stage:focus{outline:none}
 /* For Safari's toolbar alone, which reads it and shows its colour; too faint to see (see tintWrapped) */
-.wr-lip{display:none;position:fixed;left:0;right:0;bottom:0;height:14px;z-index:5;pointer-events:none}
+.wr-lip{display:none;position:fixed;left:0;right:0;bottom:0;height:14px;z-index:5;pointer-events:none}.wr-lip.top{top:0;bottom:auto}
 .wr-stage{position:relative;width:min(100vw,max(56.25vh,340px));height:min(100vh,860px);width:min(100vw,max(min(56.25dvh,484px),340px));height:min(100dvh,860px);border-radius:18px;overflow:hidden;background:var(--wr-bg);color:var(--wr-ink);cursor:pointer;user-select:none;-webkit-user-select:none}
 /* Grain over the whole picture */
 .wr-stage::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.16;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -155,7 +157,7 @@ body.no-posters .poster{display:none}
 .wr-btn{background:none;border:none;color:inherit;cursor:pointer;width:44px;height:44px;font-size:15px;line-height:1;border-radius:50%}
 #wrapped .modal-close{float:none;margin:0;padding:0;color:inherit}
 .wr-btn svg{width:15px;height:15px;display:block;margin:auto;fill:currentColor}
-.wr-btn:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+@media(hover:hover){.wr-btn:hover{background:color-mix(in srgb,currentColor 14%,transparent)}}
 .wr-btn:disabled{opacity:.25;cursor:default}
 #wrapped button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .wr-foot{bottom:0;color:var(--wr-foot);display:flex;justify-content:space-between;padding:0 6px 4px;font-size:12px}
@@ -180,9 +182,9 @@ body.no-posters .poster{display:none}
 .wr-in p{font-size:clamp(14px,3.7cqw,17px);line-height:1.5;margin-top:1.8cqh}
 .wr-pills{display:flex;flex-wrap:wrap;gap:9px;margin-top:3.4cqh}
 .wr-pill{border:1.5px solid currentColor;background:none;color:inherit;border-radius:100px;padding:10px 17px;font:15px Georgia,serif;cursor:pointer}
-.wr-pill:hover{background:color-mix(in srgb,var(--wr-ink) 14%,transparent)}
+@media(hover:hover){.wr-pill:hover{background:color-mix(in srgb,var(--wr-ink) 14%,transparent)}}
 .wr-pill.go{background:var(--wr-ink);color:var(--wr-bg);border-color:var(--wr-ink);font-weight:bold}
-.wr-pill.go:hover{opacity:.88}
+@media(hover:hover){.wr-pill.go:hover{opacity:.88}}
 .wr-years{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:1.6cqh 0 0 -2px;font-size:15px}
 .wr-years span{margin-right:6px}
 .wr-years button{background:none;border:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;padding:10px 8px;cursor:pointer}
@@ -238,7 +240,7 @@ body.no-posters .poster{display:none}
 .wr-opts{display:grid;gap:10px;margin-top:3.4cqh}
 .wr-opts button{font:400 clamp(24px,8.4cqw,38px)/1 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;text-align:left;background:var(--wr-ink);color:var(--wr-bg);border:none;padding:15px 18px;cursor:pointer;transition:transform .15s}
 .wr-opts button:focus-visible{outline-color:var(--wr-ink)!important}
-.wr-opts button:not(:disabled):hover{transform:translateX(8px)}
+@media(hover:hover){.wr-opts button:not(:disabled):hover{transform:translateX(8px)}}
 .wr-opts.two{grid-template-columns:1fr 1fr}.wr-opts.two button{text-align:center;font-family:Georgia,serif;font-size:clamp(18px,5.6cqw,26px)}
 .wr-s-quiz .wr-opts{gap:8px;margin-top:1.8cqh}.wr-s-quiz .wr-opts:not(.two) button{font-size:clamp(20px,6.4cqw,30px);padding:12px 16px}
 .wr-opts button:disabled{cursor:default}
@@ -348,7 +350,7 @@ body.no-posters .poster{display:none}
 .wr-duel{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:14px;margin-top:3cqh}
 .wr-duel button{background:none;border:none;color:inherit;font:400 clamp(18px,6cqw,28px)/1 'League Gothic','Arial Narrow',Impact,sans-serif;text-transform:uppercase;text-align:left;padding:0;cursor:pointer;min-width:0}
 .wr-duel .wr-po{width:100%;margin-bottom:10px;transition:transform .18s,box-shadow .18s}
-.wr-duel button:hover .wr-po{transform:scale(1.03) rotate(-1deg);box-shadow:0 0 0 4px var(--wr-ac)}
+@media(hover:hover){.wr-duel button:hover .wr-po{transform:scale(1.03) rotate(-1deg);box-shadow:0 0 0 4px var(--wr-ac)}}
 .wr-duel button>span:not(.wr-po){display:block}
 .wr-duel small{color:var(--wr-ac);font:14px Georgia,serif;display:block;margin-top:5px}
 /* Two people */
@@ -8501,7 +8503,8 @@ function wrFit(text,w,max){ return `font-size:${Math.min(max,w/(Math.max(2,Strin
 // A friend's year is told about them: V picks between the two wordings.
 function wrappedSlides(s){
   const y=s.y, n=(k,w)=>`${k.toLocaleString()} ${w}${k!==1?'s':''}`, out=[];
-  // `edge` recolours the controls where a scene's own blocks run under them: [top, bottom]
+  // `edge` is for a scene with its own blocks of colour: the controls' ink over the [top, bottom]
+  // one, then the bottom one's own colour and, if it isn't the scene's, the top one's (tintWrapped)
   const add=(id,ms,say,html,edge)=>out.push({id,ms,say,html:typeof html==='function'?html:()=>html,hold:!ms,edge:edge||[]});
   const V=(mine,theirs)=>s.from?theirs:mine, name=s.name||'Your friend', your=V('your','their'), Your=V('Your','Their');
   const who=s.from?wrOwn(name):s.name?wrOwn(s.name):'Your', big=(t,w,max,cls)=>`<div class="wr-t ${cls||''}" style="${wrFit(t,w,max)}">${esc(t)}</div>`;
@@ -8563,7 +8566,7 @@ function wrappedSlides(s){
         return `<div style="flex:${h.toFixed(2)} 1 0;background:${WRAP_BANDS[i][0]};color:${WRAP_BANDS[i][1]};animation-delay:${(.15*i).toFixed(2)}s;${i?'':'padding-top:11cqh'}">
           ${i?'':`<div class="wr-v">${V('Your','The')} ${s.nick} came in</div>`}<div class="wr-band"><span class="wr-t" style="font-size:min(${(h*.86).toFixed(1)}cqh,${(74/(x.key.length*.4)).toFixed(1)}cqw)">${esc(x.key)}</span><span class="wr-t" style="font-size:min(${(h*.6).toFixed(1)}cqh,9cqw)">${Math.round(x.share*100)}%</span></div></div>`; }).join('')}
         <small style="background:${WRAP_BANDS[g.length-1][0]};color:${WRAP_BANDS[g.length-1][1]}">Share of viewings. A film can have several.</small></div>`,
-      ['#fff6e5',WRAP_BANDS[g.length-1][1]]);
+      ['#fff6e5',WRAP_BANDS[g.length-1][1],WRAP_BANDS[g.length-1][0]]);
   }
 
   if(s.acts.length>=2){
@@ -8574,7 +8577,7 @@ function wrappedSlides(s){
           <small>Act ${WRAP_ROMAN[i]} · ${wrQuarter(a.q)} · ${n(a.n,'viewing')}</small>
           <div class="wr-t" style="font-size:min(9.5cqh,${(62/(a.genre.length*.4)).toFixed(1)}cqw)">${esc(a.genre)}</div>
           ${a.best?`<small class="wr-best"><span>Best of them: ${esc(a.best.name)}</span> ${starsText(a.best.rating)}</small>`:''}</div>${a.best?wrPoster(a.best,'w185','height:15cqh'):''}</div>`).join('')}</div>`,
-      [WRAP_ACTS[s.acts[0].q][1],WRAP_ACTS[s.acts[s.acts.length-1].q][1]]);
+      [WRAP_ACTS[s.acts[0].q][1],WRAP_ACTS[s.acts[s.acts.length-1].q][1],WRAP_ACTS[s.acts[s.acts.length-1].q][0],WRAP_ACTS[s.acts[0].q][0]]);
   }
 
   worldSlide(s,add,n);
@@ -8653,7 +8656,7 @@ function wrappedSlides(s){
       <div class="wr-v">${esc(h)}</div><div class="wr-take">${wrPoster(t.film,'w342')}<div>
         <div class="wr-t" style="font-size:${Math.max(7,Math.min(13,48/(Math.min(20,Math.max(...t.name.split(' ').map(w=>w.length),t.name.length/2.4))*.4))).toFixed(1)}cqw">${esc(svgTrunc(t.name,46))}</div>
         <div class="wr-duo"><span><small>${esc(V('You',svgTrunc(name,14)))}</small><b class="wr-t">${t.rating}</b></span><span style="opacity:.62"><small>Everyone</small><b class="wr-t">${t.crowd.toFixed(1)}</b></span></div></div></div></div>`).join('')}</div>`,
-    [up?'#1b1206':'#f4e9cd',down?'#f4e9cd':'#1b1206']);
+    [up?'#1b1206':'#f4e9cd',down?'#f4e9cd':'#1b1206',down?'#1d3557':'#f4e9cd',up?'#f4e9cd':'#1d3557']);
 
   if(s.cards.length) out.splice(out.findIndex(x=>x.id===(s.actors.length?'actors':'directors'))+1,0,{id:'cards',ms:11000,edge:[],
     say:`${Your} trading cards. ${s.cards.map(c=>`${c.name}, ${n(c.films,'film')}${c.avg?`, ${c.avg.toFixed(1)} stars on average`:''}.`).join(' ')}`,
@@ -8854,7 +8857,7 @@ function closeWrapped(){
 function paintWrapped(){
   const {s,slides,i,paused}=_wrap, sl=slides[i], $=id=>document.getElementById(id);
   const [bg,ink,ac]=WRAP_COLORS[sl.id], stage=$('wr-stage');
-  tintWrapped(sl.edge[2]||bg);
+  tintWrapped(sl.edge[3]||bg,sl.edge[2]);
   for(const [k,v] of [['--wr-bg',bg],['--wr-ink',ink],['--wr-ac',ac],['--wr-ms',sl.ms+'ms'],['--wr-top',sl.edge[0]||ink],['--wr-foot',sl.edge[1]||ink]]) stage.style.setProperty(k,v);
   $('wr-bars').innerHTML=slides.map((x,j)=>`<span class="wr-bar ${j<i?'done':j===i?(sl.hold?'hold':'on'):''}"><i></i></span>`).join('');
   $('wr-label').textContent=sl.id==='intro'||sl.id==='leader'?'':s.duo?`${s.me} & ${s.them}`:s.group?s.title:`${s.from?wrOwn(s.name||'Your friend')+' ':''}${s.kind==='month'?s.label:s.kind==='all'?'All-time Wrapped':s.year+' Wrapped'}`;
@@ -8881,11 +8884,14 @@ const WRAP_ICON={ loud:'<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2
 // Safari colours its toolbar from whatever is fixed to the edge of the screen, over the page's
 // background. A layer as big as the screen, like this one, keeps the first colour it had, so
 // every scene showed the opening's red. A strip along the edge is read again each time: it
-// carries a trace of the scene's colour, and the page behind it the whole of it.
-function tintWrapped(col){
+// carries a trace of the scene's colour, and the page behind it the whole of it. The top edge
+// needs its own, for the band behind an iPhone's clock. Where a scene ends in another colour
+// (`low`) than it starts with, the strip down there is solid: the page behind can be only one.
+function tintWrapped(col,low){
   const root=document.documentElement, phone=col&&typeof matchMedia==='function'&&matchMedia('(max-width:520px)').matches;
   document.getElementById('wrapped').style.backgroundColor=phone?col:'';
-  document.getElementById('wr-lip').style.backgroundColor=phone?col+'05':'';
+  document.getElementById('wr-lip').style.backgroundColor=!phone?'':low&&low!==col?low:col+'05';
+  document.getElementById('wr-lip-top').style.backgroundColor=phone?col+'05':'';
   document.body.style.backgroundColor=root.style.backgroundColor=phone?col:'';
   root.style.overflow=document.body.style.overflow=col?'hidden':'';
 }
@@ -10096,7 +10102,7 @@ function duoSlides(s){
   const isMe=s.me==='You', gives=who=>who==='You'?'You give':`${esc(who)} gives`;
   add('duo',5200,`A double feature: ${s.me} and ${s.them}.`,
     `<div class="wr-halves"><div style="background:#e8452c;color:#fff6e5"><div class="wr-v">A double feature</div><div class="wr-t" style="${wrFit(s.me,86,46)}">${esc(s.me)}</div></div><b class="wr-amp">&amp;</b>
-      <div style="background:#1d3557;color:#f4e9cd"><div class="wr-t" style="${wrFit(s.them,86,46)}">${esc(s.them)}</div><div class="wr-v">${n(s.common,'film')} in common</div></div></div>`,['#fff6e5','#f4e9cd']);
+      <div style="background:#1d3557;color:#f4e9cd"><div class="wr-t" style="${wrFit(s.them,86,46)}">${esc(s.them)}</div><div class="wr-v">${n(s.common,'film')} in common</div></div></div>`,['#fff6e5','#f4e9cd','#1d3557']);
   if(s.match!=null){
     const lean=Math.abs(s.lean)>=.15?`${gives(s.lean>0?s.me:s.them)} <b>${Math.abs(s.lean).toFixed(1)} stars</b> more to the same film, on average.`:'You two are just as generous as each other.';
     const same=s.same[0], night=same?` On ${histDate(same.date)}, ${same.date.slice(0,4)} you both watched <b>${esc(same.name)}</b>${s.same.length>1?`, one of ${s.same.length} times that happened`:''}.`:'';
@@ -10118,7 +10124,7 @@ function duoSlides(s){
       `<div class="wr-vs">${f.map((x,i)=>`<div style="background:${['#f4e9cd','#c22f17','#1b1206'][i]};color:${['#1b1206','#fff6e5','#f4e9cd'][i]};animation-delay:${i*.7}s">${i?'':`<div class="wr-v">Take ${f.length>1?'these':'this'} outside</div>`}
         <div class="wr-take">${wrPoster(x,'w185',`height:${f.length>2?17:24}cqh`)}<div><div class="wr-t" style="font-size:${Math.max(6,Math.min(11,46/(Math.min(24,x.name.length)*.4))).toFixed(1)}cqw">${esc(svgTrunc(x.name,60))}</div>
           <div class="wr-duo"><span><small>${short(s.me)}</small><b class="wr-t" style="font-size:14cqw">${x.a}</b></span><span><small>${short(s.them)}</small><b class="wr-t" style="font-size:14cqw">${x.b}</b></span></div></div></div></div>`).join('')}</div>`,
-      ['#1b1206',['#1b1206','#fff6e5','#f4e9cd'][f.length-1]]);
+      ['#1b1206',['#1b1206','#fff6e5','#f4e9cd'][f.length-1],['#f4e9cd','#c22f17','#1b1206'][f.length-1]]);
   }
   if(s.ground.length){
     const g=s.ground[0];
@@ -10130,7 +10136,7 @@ function duoSlides(s){
   const lists=[[isMe?'What you should watch':`What ${s.me} should watch`,`from ${s.them}`,s.toMe],[`What ${s.them} should watch`,isMe?'from you':`from ${s.me}`,s.toThem]].filter(l=>l[2].length);
   if(lists.length) add('swap',10000,lists.map(([h,f,l])=>`${h}, ${f}: ${l.map(x=>x.name).join(', ')}.`).join(' '),
     `<div class="wr-swap">${lists.map(([h,f,l],i)=>`<div style="background:${i?'#f3b61f;color:#1b1206':'#2a9d8f;color:#06201c'};animation-delay:${i*.7}s"><div class="wr-t" style="${wrFit(h,86,13)}">${esc(h)}</div><div class="wr-v">${esc(f)}</div>
-      <div class="wr-three">${l.map(x=>`<span>${wrPoster(x,'w185')}<small>${esc(svgTrunc(x.name,30))}</small></span>`).join('')}</div></div>`).join('')}</div>`,['#06201c',lists.length>1?'#1b1206':'#06201c']);
+      <div class="wr-three">${l.map(x=>`<span>${wrPoster(x,'w185')}<small>${esc(svgTrunc(x.name,30))}</small></span>`).join('')}</div></div>`).join('')}</div>`,['#06201c',lists.length>1?'#1b1206':'#06201c',lists.length>1?'#f3b61f':'#2a9d8f']);
   const y=wrappedDefaultYear();
   add('duoend',0,'Save or share your double feature.',()=>wrCardsScene(s,`<button class="wr-pill" onclick="openWrapped(_friend.lib.year,_friend.lib)">${short(wrOwn(s.them),14)} year again</button>${y?`<button class="wr-pill" onclick="sendYoursBack(${y})">Send yours back</button>`:''}`));
   return out;
@@ -10169,8 +10175,9 @@ function openModalEl(id){
   _focusStack.push(document.activeElement);
   const el=document.getElementById(id);
   el.classList.add('open');
-  const close=el.querySelector('.modal-close');
-  if(close) close.focus();
+  // Opened by a link, with nothing pressed yet, Safari rings whatever is focused. So a dialog can ask for the focus itself
+  const at=el.querySelector('[data-focus]')||el.querySelector('.modal-close');
+  if(at) at.focus();
 }
 function closeModalEl(id){
   const el=document.getElementById(id);
@@ -10188,7 +10195,7 @@ function trapModalTab(e){
   const items=[...open.querySelectorAll(FOCUSABLE)].filter(x=>x.offsetParent!==null);
   if(!items.length) return;
   const first=items[0], last=items[items.length-1];
-  if(e.shiftKey&&(document.activeElement===first||!open.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+  if(e.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement))){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey&&(document.activeElement===last||!open.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
 }
 document.addEventListener('keydown',e=>{
@@ -10512,8 +10519,8 @@ window.addEventListener('hashchange',()=>{ if(hasShareHash()) return void loadSh
 <!-- ══════════════════════════════════ HOW IT WORKS MODAL -->
 <!-- Wrapped: the year as a full-screen film (see openWrapped) -->
 <div id="wrapped" class="modal-bg" role="dialog" aria-modal="true" aria-label="Your year in film" onclick="if(event.target===this)closeWrapped()">
-  <div class="wr-lip" id="wr-lip" aria-hidden="true"></div>
-  <div class="wr-stage" id="wr-stage" onclick="wrappedTap(event)">
+  <div class="wr-lip" id="wr-lip" aria-hidden="true"></div><div class="wr-lip top" id="wr-lip-top" aria-hidden="true"></div>
+  <div class="wr-stage" id="wr-stage" tabindex="-1" data-focus onclick="wrappedTap(event)">
     <div class="sr-only" id="wr-say" aria-live="polite"></div>
     <div class="wr-slide" id="wr-slide"></div>
     <div class="wr-chrome" style="top:0"><div class="wr-bars" id="wr-bars" aria-hidden="true" onanimationend="stepWrapped(1)"></div>
