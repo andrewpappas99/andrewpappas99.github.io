@@ -354,8 +354,8 @@ body.no-posters .poster{display:none}
 .wr-heat small{font-size:12px;line-height:1;padding-right:6px}.wr-heat em{font:400 15px/1.3 'League Gothic','Arial Narrow',Impact,sans-serif}
 .wr-heat i{font:400 17px/1 'League Gothic','Arial Narrow',Impact,sans-serif;font-size:min(17px,calc(30cqh/var(--y)));height:min(5.4cqh,36px,calc(36cqh/var(--y) - 3px));display:grid;place-items:center;border-radius:2px;color:#062a2c;background:color-mix(in srgb,var(--wr-ac) var(--k),#ffffff14);animation:wrPop .4s both}
 /* The map */
-.wr-map{display:block;width:100%;margin:1.4cqh 0 0}.wr-map rect{fill:color-mix(in srgb,var(--wr-ink) 13%,transparent)}
-.wr-map .on{fill:var(--wr-ac);opacity:var(--o);transform-box:fill-box;transform-origin:center;animation:wrLand .5s backwards}
+.wr-map{display:block;width:100%;margin:1.4cqh 0 0}.wr-map path{fill:color-mix(in srgb,var(--wr-ink) 20%,transparent)}
+.wr-map path.on{fill:var(--wr-ac);opacity:var(--o);transform-box:fill-box;transform-origin:center;animation:wrLand .5s backwards}
 @keyframes wrLand{from{opacity:0;transform:scale(2.6)}}
 .wr-post{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:1.4cqh}.wr-post>span{min-width:0;display:flex;gap:8px;align-items:center;animation:wrUp .5s both}
 .wr-post .wr-po{height:8.6cqh}.wr-post small{font-size:12px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
@@ -753,6 +753,17 @@ const REC_RECENT_YEARS = 2, REC_RECENT_MIN_V = 0.2;
 // 1: a candidate with nothing to complete takes the pool's average completion; 0: zero
 const REC_IMPUTE_COMPLETION = 1;
 const REC_RECENT_BOOST = 0.05, REC_RECENT_FAME_BOOST = 0.12, REC_RECENT_MAX = 8;
+// The taste model: "people who liked these also liked", learned from many members'
+// ratings (taste/ in the repo). Optional: with no file named here nothing is loaded,
+// no control is shown and the list is the page's own. Name a file only for a model
+// built from ratings we have permission to publish; its credit line is shown.
+const TASTE_MODEL_SRC = '';
+// Balanced merges the two rankings: 1/(61 + place) in the page's list, plus
+// TASTE_WEIGHT times that in the model's. By every TASTE_DISCOVER_EVERY-th place there
+// is at least one film only the model found, since a merge favours films in both.
+// Weights 1.5-3 and a place in every 4-6 tested alike (eval-recs.js --rolling, Dec 2026).
+const TASTE_WEIGHT = 2, TASTE_DISCOVER_EVERY = 5, TASTE_POOL = 1500;
+const TASTE_MIN_LIKED = 10;   // fewer liked films than this in the model and it stays out
 // "Because you loved X": a recommendation that shares enough people with one of
 // your favourites or films rated REC_SEED_MIN_RATING+ (up to REC_SEEDS of them)
 // says so on its card. A shared director scores 3, a writer 2 and a top-billed
@@ -1076,7 +1087,7 @@ const STATE = { userName:'', selectedFiles:[], currentCat:'directors',
   _activeGenre:null, _activeDecade:null, _filmog:{}, recMode:'balanced',
   _diary:[], _history:null, _ratedOn:{},
   recSource:'directors', _watchlist:null, _wlAbort:null, _wlRun:0, _wlShowAll:false,
-  wlMaxRuntime:0, _lastPick:null, recPeople:true, wlStreamOnly:false,
+  wlMaxRuntime:0, _lastPick:null, recPeople:true, recTaste:true, wlStreamOnly:false,
   _ownedShowAll:false, _ownedPending:0,
   lbUser:'', lbSyncedAt:0, _lbSync:null,
   // People taken off one tab's Rushmore by hand: {directors:[names], writers:…, actors:…}
@@ -1941,6 +1952,7 @@ function applySavedData(d){
   const rt=({90:100,120:130,150:180})[d.wlMaxRuntime]??d.wlMaxRuntime;
   if(WL_RUNTIMES.includes(rt)) STATE.wlMaxRuntime=rt;
   if(typeof d.recPeople==='boolean') STATE.recPeople=d.recPeople;
+  if(typeof d.recTaste==='boolean') STATE.recTaste=d.recTaste;
   if(typeof d.wlStreamOnly==='boolean') STATE.wlStreamOnly=d.wlStreamOnly;
 }
 
@@ -2392,7 +2404,7 @@ function resetSettings(){
   setWeightsUI(WEIGHTS_DEFAULT);
   WL_WEIGHTS=Object.assign({},WL_WEIGHTS_DEFAULT);
   FILM_WEIGHTS=Object.assign({},FILM_WEIGHTS_DEFAULT);
-  STATE.wlMaxRuntime=0; STATE.recPeople=true; STATE.wlStreamOnly=false;
+  STATE.wlMaxRuntime=0; STATE.recPeople=true; STATE.recTaste=true; STATE.wlStreamOnly=false;
 }
 function resetApp(){
   const saved=flushPersist();   // a save still waiting its turn would find nothing left to save
@@ -2772,7 +2784,7 @@ function buildSavePayload(){
     crowns:STATE._crowns||{}, bets:STATE._bets||{}, reviews:STATE._reviews||[],
     wlWeights:Object.assign({},WL_WEIGHTS),
     filmWeights:Object.assign({},FILM_WEIGHTS),
-    recMode:STATE.recMode, recSource:STATE.recSource, wlMaxRuntime:STATE.wlMaxRuntime, recPeople:STATE.recPeople, wlStreamOnly:STATE.wlStreamOnly,
+    recMode:STATE.recMode, recSource:STATE.recSource, wlMaxRuntime:STATE.wlMaxRuntime, recPeople:STATE.recPeople, recTaste:STATE.recTaste, wlStreamOnly:STATE.wlStreamOnly,
     totalFilms:STATE._totalFilms, matchedFilms:STATE._matchedFilms, dbMisses:STATE._dbMisses,
     missList:STATE._missList||[]
   };
@@ -4420,6 +4432,9 @@ function candidateData(f,director){
 
 // `limit` defaults to the page's list length; eval-recs.js asks for the whole pool.
 function buildRecommendations(mode,limit=REC_LIMIT){
+  return tasteOn(mode)?mergeTaste(peopleRecommendations(mode,1e9),limit):peopleRecommendations(mode,limit);
+}
+function peopleRecommendations(mode,limit){
   const w=REC_MODES[mode]||REC_MODES.balanced;
   const dbSize=Object.keys(FILM_DB).length||1;
   const wSum=(w.affinity+w.completion+w.acclaim)||1;
@@ -4568,6 +4583,140 @@ function diversify(scored,limit){
   }
   return out;
 }
+
+// ─── Taste model ──────────────────────────────────────────────────────────────
+// See TASTE_MODEL_SRC. taste/pack.js writes the file: for each film, the films whose
+// fans liked it too, and how strongly each points to it.
+let _taste=null, _tasteLoad=null;
+function decodeTasteModel(m){
+  if(!m||m.v!==1||!Array.isArray(m.ids)) return null;
+  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const count=bytes(m.count), scale=bytes(m.scale), gaps=bytes(m.gaps), w8=new Int8Array(bytes(m.w).buffer), n=m.ids.length;
+  const start=new Uint32Array(n+1), from=new Uint16Array(w8.length), w=new Float32Array(w8.length);
+  if(n>65535||count.length!==n||scale.length!==2*n) return null;
+  let p=0, g=0;
+  for(let j=0;j<n;j++){
+    const s=scale[2*j]+256*scale[2*j+1];
+    for(let k=0,last=-1;k<count[j];k++,p++){
+      let v=0, shift=0, b;
+      do{ b=gaps[g++]; v+=(b&127)*2**shift; shift+=7; }while(b>127);
+      last+=v;
+      if(!(last>=0&&last<n)||p>=w8.length) return null;   // cut short or damaged
+      from[p]=last; w[p]=w8[p]*s;
+    }
+    start[j+1]=p;
+  }
+  if(p!==w8.length||g!==gaps.length) return null;
+  return {ids:m.ids,at:new Map(m.ids.map((id,i)=>[id,i])),start,from,w,credit:String(m.credit||'')};
+}
+// Fetched the first time Balanced is on screen; without it the page's own list stands
+function loadTasteModel(){
+  if(_tasteLoad) return _tasteLoad;
+  if(!TASTE_MODEL_SRC) return (_tasteLoad=Promise.resolve(null));
+  const take=()=>{
+    try{ _taste=decodeTasteModel(window.TASTE_MODEL); }catch(e){ _taste=null; }
+    try{ delete window.TASTE_MODEL; }catch(e){}
+    return _taste;
+  };
+  if(window.TASTE_MODEL){ take(); return (_tasteLoad=Promise.resolve(_taste)); }
+  return (_tasteLoad=new Promise(resolve=>{
+    const s=document.createElement('script');
+    s.src=TASTE_MODEL_SRC;
+    s.onload=()=>resolve(take());
+    s.onerror=()=>resolve(null);
+    document.head.appendChild(s);
+  }));
+}
+function tasteOn(mode){
+  if(mode!=='balanced'||!STATE.recTaste||!TASTE_MODEL_SRC) return false;
+  if(!_taste&&window.TASTE_MODEL) loadTasteModel();
+  return !!_taste&&tasteRanking().liked.size>=TASTE_MIN_LIKED;
+}
+// Every film the model knows, by how strongly the films you rated 3.5 or more point to it
+function tasteRanking(){ return libMemo('tasteModel',computeTasteRanking,_taste); }
+function computeTasteRanking(){
+  const m=_taste, liked=new Map(), fd=STATE._filmData||{};
+  for(const f of STATE._films||[]){
+    const d=fd[f.name+'||'+f.year], i=d&&d.tmdbId&&f.rating>=3.5?m.at.get(d.tmdbId):undefined;
+    if(i!==undefined) liked.set(i,f);
+  }
+  const x=new Uint8Array(m.ids.length), order=[];
+  for(const i of liked.keys()) x[i]=1;
+  for(let j=0;j<m.ids.length;j++){
+    let s=0;
+    for(let p=m.start[j];p<m.start[j+1];p++) if(x[m.from[p]]) s+=m.w[p];
+    order.push([j,s]);
+  }
+  return {liked,order:order.sort((a,b)=>b[1]-a[1]).map(a=>a[0])};
+}
+// The films you liked that point to it most
+function tasteReasons(j){
+  const m=_taste, {liked}=tasteRanking(), hits=[];
+  for(let p=m.start[j];p<m.start[j+1];p++) if(m.w[p]>0&&liked.has(m.from[p])) hits.push([liked.get(m.from[p]).name,m.w[p]]);
+  return hits.sort((a,b)=>b[1]-a[1]).slice(0,3).map(h=>h[0]);
+}
+// TMDB id → database key and popularity rank, for the model's films
+function tasteFilmIndex(){ return libMemo('tasteFilms',()=>{
+  const out=new Map(); let rank=-1;
+  for(const key in FILM_DB){ rank++; const id=parseInt(FILM_DB[key].split('|',7)[6],10); if(_taste.at.has(id)&&!out.has(id)) out.set(id,{key,rank}); }
+  out.dbSize=rank+1;
+  return out;
+},_taste,directorIndex()); }   // the director index is rebuilt when the database's tail arrives
+// A film only the model found, in peopleRecommendations' shape; null when the page wouldn't show it
+function tasteRecord(j,idx){
+  const id=_taste.ids[j], hit=idx.get(id);
+  if(!hit) return null;
+  const d=parseDBEntry(FILM_DB[hit.key]), i=hit.key.lastIndexOf('||'), title=hit.key.slice(0,i), year=parseInt(hit.key.slice(i+2),10);
+  const now=new Date().getFullYear();
+  if(!Number.isFinite(year)||year>now||(year===now&&!(d.votes>=RELEASED_MIN_VOTES))) return null;   // same "released" rule as directorIndex
+  if(!passesFilters({year},d)||isHidden(title,year)||d.genres.includes('TV Movie')) return null;
+  if(!isFeature({rt:d.runtime||0,doc:d.genres.includes('Documentary')})||isSeenIn(librarySeenIndex(),{name:title,year},id)) return null;
+  const dd=dirsOf(d).map(n=>dirByName(n)).find(Boolean)||null, director=dd?dd.name:d.director, dFull=Object.assign({},d,{director}), wl=watchlistIndex();
+  return {title,year,genres:d.genres.join(','),va:d.voteAvg,rank:hit.rank,pop:recAcclaim(d.voteAvg,d.votes,hit.rank,year,idx.dbSize).fame,runtime:d.runtime||0,poster:d.poster,
+    director,dirRank:dd?STATE.directors.indexOf(dd)+1:null,via:null,seed:null,src:'taste',remaining:null,covPct:null,covSeen:null,covTotal:null,exact:false,
+    d:dFull,s:scoreWatchlistFilm(dFull,buildTasteProfile(),REC_TASTE_WEIGHTS),completion:0,hasCompletion:false,acclaim:0,score:0,
+    onWatchlist:!!wl&&isSeenIn(wl,{name:title,year}),recent:year>now-REC_RECENT_YEARS};
+}
+// `page` is the page's own ranking, all of it. `pageWeight` 0 gives the model's list alone.
+function mergeTaste(page,limit,pageWeight=1,every=TASTE_DISCOVER_EVERY){
+  const byId=new Map(), pts=new Map(), idx=tasteFilmIndex();
+  page.forEach((r,i)=>{
+    const k=r.d&&r.d.tmdbId||r.title+'||'+r.year;
+    if(byId.has(k)) return;
+    byId.set(k,r); pts.set(k,i<TASTE_POOL?pageWeight/(61+i):0);
+  });
+  let place=0;
+  for(const j of tasteRanking().order){
+    if(place>=TASTE_POOL) break;
+    const id=_taste.ids[j];
+    let r=byId.get(id);
+    if(!r){ r=tasteRecord(j,idx); if(!r) continue; byId.set(id,r); }
+    r.tasteFilm=j;
+    pts.set(id,(pts.get(id)||0)+TASTE_WEIGHT/(61+place++));
+  }
+  const all=[...byId].sort((a,b)=>pts.get(b[0])-pts.get(a[0])).map(e=>e[1]);
+  return holdPlaces(all,limit,every);
+}
+// Moves the next film only the model found up to each held place that lacks one. New
+// releases past REC_RECENT_MAX wait until the page is full, as in diversify.
+function holdPlaces(all,limit,every){
+  const finds=all.filter(r=>r.src==='taste'), used=new Set(), out=[];
+  let i=0, f=0, n=0, recentN=0;
+  const next=(list,from,full)=>{ while(from<list.length&&(used.has(list[from])||(full&&list[from].recent))) from++; return from; };
+  while(out.length<limit&&out.length<all.length){
+    while(i<all.length&&used.has(all[i])) i++;
+    while(f<finds.length&&used.has(finds[f])) f++;
+    const full=recentN>=REC_RECENT_MAX&&out.length<REC_LIMIT;
+    const fi=every&&n<Math.floor((out.length+1)/every)?next(finds,f,full):finds.length;
+    const ai=next(all,i,full);
+    const r=fi<finds.length?finds[fi]:ai<all.length?all[ai]:all[i];
+    used.add(r); out.push(r);
+    if(r.src==='taste') n++;
+    if(r.recent) recentN++;
+  }
+  return out;
+}
+function setRecTaste(on){ STATE.recTaste=!!on; renderRecsPanel(); }
 
 // The films you loved most, with the people and genres that link them to others:
 // your Letterboxd favourites first, then by rating. Memoized with the library.
@@ -4719,6 +4868,10 @@ function recCardHTML(r,i,gMean,showPosters){
   const seedLine=r.seed
     ? `<div style="color:#9595aa;font-size:11px;margin-bottom:${r.via?4:10}px">Because you loved <span style="color:#c8c0b0">${esc(r.seed.title)}</span>${r.seed.rating>0?` <span style="color:#c8a840">${starsText(r.seed.rating)}</span>`:''}</div>`
     : '';
+  const why=r.tasteFilm!=null&&_taste?tasteReasons(r.tasteFilm):[];
+  const tasteLine=why.length||r.src==='taste'
+    ? `<div data-taste="${r.src==='taste'?'find':'both'}" style="color:#9595aa;font-size:11px;margin-bottom:10px">👥 ${r.src==='taste'?'<b style="color:#6fbf8f">Discovery.</b> ':''}${why.length?`People who liked <span style="color:#c8c0b0">${why.map(esc).join(', ')}</span> liked this`:'Liked by people with your taste'}</div>`
+    : '';
   return `<div class="card" style="border:1px solid ${ac}22">
     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:6px">
       <span class="mono" style="color:#777787;font-size:11px;flex-shrink:0;padding-top:3px">${String(i+1).padStart(2,'0')}</span>
@@ -4733,7 +4886,7 @@ function recCardHTML(r,i,gMean,showPosters){
     </div>
     <div style="height:3px;background:#1a1a2a;border-radius:2px;overflow:hidden;margin-bottom:10px">
       <div style="height:100%;width:${r.covPct}%;background:linear-gradient(90deg,${ac}88,${ac});border-radius:2px"></div>
-    </div>`:''}${seedLine}${viaLine}
+    </div>`:''}${seedLine}${viaLine}${tasteLine}
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">${chips.join('')}</div>
     ${providerSlotHTML(r.title,r.year,r.d.tmdbId)}
     <div style="display:flex;gap:14px;flex-wrap:wrap">
@@ -4800,7 +4953,10 @@ function renderRecsPanel(){
     return;
   }
 
-  const recs=buildRecommendations(mode);
+  // The model comes once, in the background, and the list is redrawn when it lands
+  const tasteable=!!TASTE_MODEL_SRC&&mode==='balanced';
+  if(tasteable&&STATE.recTaste&&!_tasteLoad) loadTasteModel().then(m=>{ if(m&&STATE.recSource==='directors') renderRecsPanel(); });
+  const recs=buildRecommendations(mode), merged=tasteOn(mode);
   const modes=`
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${tabs}</div>
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
@@ -4809,6 +4965,10 @@ function renderRecsPanel(){
         <input type="checkbox" ${STATE.recPeople?'checked':''} onchange="setRecPeople(this.checked)" style="accent-color:#c8a840;cursor:pointer"/>
         Include films from actors &amp; writers you love
       </label>
+      ${tasteable?`<label style="display:flex;align-items:center;gap:6px;color:#a9a9bc;font-size:12px;cursor:pointer">
+        <input type="checkbox" ${STATE.recTaste?'checked':''} onchange="setRecTaste(this.checked)" style="accent-color:#c8a840;cursor:pointer"/>
+        Include discoveries from people with your taste
+      </label>`:''}
     </div>`;
 
   if(!recs.length){
@@ -4823,7 +4983,7 @@ function renderRecsPanel(){
   el.innerHTML=header+modes+`<div class="dir-grid">${recs.map((r,i)=>recCardHTML(r,i,gMean,recPosters)).join('')}</div>
     <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:20px">
       <div style="color:#777787;font-size:11px;line-height:1.7;flex:1;min-width:240px">
-        Drawn from ${STATE.directors.length} qualifying directors${STATE.recPeople?', the actors and writers you rate highest':''} and new releases from people you like. Coverage marked “est.” comes from the built-in database,
+        Drawn from ${STATE.directors.length} qualifying directors${STATE.recPeople?', the actors and writers you rate highest':''} and new releases from people you like${merged?`, merged with what people with your taste liked${_taste.credit?' ('+esc(_taste.credit)+')':''}`:''}. Coverage marked “est.” comes from the built-in database,
         which only lists a director's best-known work — run ⟳ Exact filmography on the Directors tab for the full picture.
       </div>
       <button class="btn-ghost btn-sm" onclick="exportLetterboxdList('recs')" title="Download these as a CSV that Letterboxd imports as a list">↓ Letterboxd list</button>
@@ -6013,13 +6173,12 @@ function voteIndex(){
   const byKey=new Map(), byId=new Map();
   let any=false;
   for(const key in FILM_DB){
-    const e=FILM_DB[key], last=e.lastIndexOf('|');
-    // The vote column is the ninth field, after the eighth pipe
-    let n=0; for(let j=0;j<last;j++) if(e.charCodeAt(j)===124) n++;
-    const v=n===7?e.slice(last+1):'', votes=/^\d+$/.test(v)?parseInt(v,10):null;
+    // Read by position: other columns follow it, and when this took the last one
+    // instead, adding countries left every film without a count
+    const p=FILM_DB[key].split('|',9), votes=/^\d+$/.test(p[8]||'')?parseInt(p[8],10):null;
     if(votes!=null) any=true;
     byKey.set(key,votes);
-    const id=parseInt(e.split('|',7)[6],10);
+    const id=parseInt(p[6],10);
     if(id>0&&!byId.has(id)) byId.set(id,votes);
   }
   return (_voteIdx={byKey,byId,any,boost:nicheBoosts()});
@@ -6117,7 +6276,7 @@ function nicheRowHTML(r,i,sp){
       <div style="color:#83839b;font-size:11px">${Number.isFinite(r.f.year)?r.f.year:'—'}${dir?' · '+dir:''}</div>
     </div>
     ${r.f.rating>0?`<div style="color:#c8a840;font-size:12px;flex-shrink:0" title="Your rating">${starsText(r.f.rating)}</div>`:''}
-    <span class="mono" title="${esc(tip)}" style="color:${t.col};background:${t.col}14;border:1px solid ${t.col}33;border-radius:20px;padding:2px 8px;font-size:11px;flex-shrink:0;min-width:56px;text-align:center">${r.votes==null?'&lt;100':fmtVotes(r.votes)}${r.boost>1?'<span style="opacity:.6;margin-left:3px" aria-hidden="true">↗</span>':''}</span>
+    <span class="mono" title="${esc(tip)}" style="color:${t.col};background:${t.col}14;border:1px solid ${t.col}33;border-radius:20px;padding:2px 8px;font-size:11px;flex-shrink:0;min-width:56px;text-align:center">${r.votes==null?'&lt;100':fmtVotes(r.votes)}${r.boost>1?'<span style="opacity:.6;margin-left:3px" aria-hidden="true">↗&#xFE0E;</span>':''}</span>
   </div>`;
 }
 
@@ -6126,7 +6285,7 @@ function nicheSectionHTML(){
   const head=`<div style="margin:38px 0 18px;padding-top:26px;border-top:1px solid #1a1a2e">
       <div class="eyebrow" style="margin-bottom:5px">🔦 Niche Score</div>
       <h2 style="font-family:'Playfair Display',Georgia,serif;font-size:22px;color:#f0e8d8;font-weight:700">How far off the beaten path${filt?' — '+esc(filt):''}</h2>
-      <p style="color:#a0a0b4;font-size:13px;line-height:1.7;margin-top:8px;max-width:640px">Based on how many people have ever rated each film on TMDB — its all-time vote count, not today’s trending chart. A film with ${NICHE_HI.toLocaleString()}+ votes scores 0, one with ${NICHE_LO} or fewer scores 100, on a log scale, and your score is the average. Films from the last few years are still collecting votes, so theirs are scaled up to where that year is heading — the real count is shown, marked ↗.</p>
+      <p style="color:#a0a0b4;font-size:13px;line-height:1.7;margin-top:8px;max-width:640px">Based on how many people have ever rated each film on TMDB — its all-time vote count, not today’s trending chart. A film with ${NICHE_HI.toLocaleString()}+ votes scores 0, one with ${NICHE_LO} or fewer scores 100, on a log scale, and your score is the average. Films from the last few years are still collecting votes, so theirs are scaled up to where that year is heading — the real count is shown, marked ↗&#xFE0E;.</p>
     </div>`;
   if(s.noVotes) return head+`<div style="color:#8c8ca2;font-size:13px;line-height:1.7;max-width:560px">The built-in database doesn’t carry vote counts yet — they arrive with its next weekly update.</div>`;
   // Mostly unknown: this device holds a database half from before the vote column.
@@ -8967,10 +9126,14 @@ function paintGuilt(){
 }
 function wrSpan(days){ const y=Math.floor(days/365.25), m=Math.round((days-y*365.25)/30.4); return y?`${y} year${y!==1?'s':''}${m?` and ${m} month${m!==1?'s':''}`:''}`:m>1?`${m} months`:`${days} day${days!==1?'s':''}`; }
 
-// The map. One square to a country, set out like the world: on a true map Hong Kong
-// is a speck and Russia is the picture, which is the wrong way round for film.
-const WORLD_TILES=',,,,,,,,GL|,CA,,,,,,,,IS,,,,NO,SE,,FI,,,,,,RU|,,,,,,,,,,,,,DK,,LV,EE|,,,,,,,,,,IE,GB,NL,DE,CZ,PL,LT,BY|,,,,,,,,,,,BE,LU,LI,AT,HU,SK,UA|,,,,,,,,,,,FR,CH,SI,HR,RS,RO,MD,,,,KZ,,MN|,,,,,,,,,,,AD,MC,SM,BA,ME,XK,BG,GE,AZ,UZ,KG|,,US,,,,,,,,PT,ES,,VA,IT,AL,MK,TR,SY,AM,TM,TJ,,,,KP,JP|,,,,,,,,,,,MA,,TN,MT,GR,CY,LB,IQ,KW,IR,AF,,CN,,KR|,,,,,BS,,,,,EH,,DZ,,,LY,IL,PS,JO,BH,AE,PK,NP,BT,HK,TW|,MX,,BZ,CU,HT,DO,PR,,CV,MR,ML,,NE,,,EG,,SA,QA,OM,IN,BD,MM,LA,MO|,,GT,HN,NI,JM,LC,BB,,GM,SN,BF,BJ,,,TD,SD,ER,DJ,YE,,,,TH,VN,PH|,,,SV,CR,PA,VE,TT,,GW,GN,GH,TG,NG,,CF,SS,,ET,,,,LK,,KH|,,,,,CO,,GY,SR,SL,LR,CI,,GQ,CM,,,UG,KE,SO,,MV,,SG,MY,BN|,,,,EC,,,,,,,,,GA,CG,CD,BI,RW,,,,,,,,ID|,,,,,PE,,,BR,,,,,,,,,TZ,,,,,,,,TL,PG|,,,,,,BO,,,,,,,,,AO,ZM,MW,,,,,,,,,,FJ|,,,,,,,PY,,,,,,,NA,BW,ZW,MZ,,MG,MU,,,,,,AU|,,,,,,CL,,,,,,,,,ZA,LS,SZ|,,,,,,AR,UY|,,,,,,,,,,,,,,,,,,,,,,,,,,,NZ';
-const WORLD_WAS={SU:'RU',CS:'CZ',XC:'CZ',YU:'RS',XG:'DE',DD:'DE',AN:'NL',ZR:'CD',BU:'MM'};   // countries that made films and are gone
+// The map. Squares of five degrees by four, each the country that fills most of it:
+// a row per '|' from 74°N, then the code and its columns eastward from 125°W. Rows past
+// 48° are drawn in towards 10°E, more the further north, or Canada dwarfs the US.
+const WORLD_LAND='CA11-15,GL19-22,RU32,RU36-39|US4-6,CA10-13,CA15-16,GL19-21,NO28-29,RU34-48|US2-5,CA6-13,CA15-16,GL18-20,IS22,NO27,SE28,FI29,RU30,RU32-50|US1-3,CA4-11,CA13-15,GL18,NO26,SE27,FI28-29,RU30-51|US0,CA4-9,CA12-15,NO26,SE27,LV29,RU30-47,RU50-51|CA3-15,IE23,GB24,DK26,DE27,PL28,LT29,BY30,RU31-49,RU52|CA1-14,GB24,BE25,DE26-27,CZ28,UA29-32,RU33,KZ34-40,RU41-46,CN47-48,RU49-51|US0-7,CA8-10,US11,CA12,FR24-25,CH26,AT27,HU28,RO29-30,UA31,RU32-34,KZ35-40,CN41-42,MN43-47,CN48-51,RU52|US0-10,ES23-24,FR25,IT27,BA28,RS29,BG30,TR31-32,GE33,AZ34,KZ35,UZ36-37,KZ38,KG39-40,CN41-44,MN45-46,CN47-49,KP50,RU51,JP53|US0-9,PT23,ES24,IT28,GR29,TR30-33,IR34,TM36-37,AF38,TJ39,CN40-48,KR50,JP52-53|US1-9,MA23-24,DZ25,TN26,CY31,SY32,IQ33,IR34-36,AF37-38,PK39,IN40,CN41-48,JP51-52|MX2-3,US4-8,MA23,DZ24-26,LY27-29,EG30-31,JO32,SA33,IQ34,IR35-36,PK37-38,IN39-40,NP41,CN42-48,JP51|MX2-5,US8,BS9,EH22,MR23,DZ24-26,LY27-29,EG30-31,SA32-34,AE35,IR36,PK37-38,IN39-43,MM44,CN45-48,TW49|MX3-5,MX7,CU8-9,MR22-23,ML24,DZ25-26,NE27,LY28-29,EG30-31,SA33-35,OM36,IN39-42,BD43,MM44,LA45,VN46,CN47|MX4-6,JM9,HT10,DO11,MR22-23,ML24-25,NE26-27,TD28-29,SD30-32,SA33-34,OM35-36,IN39-41,MM44,TH45,VN46,PH49|GT6,HN7,NI8,SN21,ML22-23,BF24,NE25-27,TD28,SD29-31,ET32,YE33-34,IN40,TH44-45,VN46,PH49|CR8,CO10,VE11-12,GN22,CI23,GH24,BJ25,NG26-27,TD28,CF29,SS30-31,ET32-33,SO34,IN40,TH44,KH45,VN46,PH49|PA9,CO10,VE11-12,GY13,SR14,LR23,GH24,TG25,NG26,CM27,CF28-29,SS30-31,ET32-33,SO34,LK41,MY45,MY48,PH50|CO9-10,BR11-14,CM27,CG28,CD29-30,UG31,KE32,SO33,ID44,MY45,ID47-49|EC9,PE10,BR11-16,GA27,CD28-30,TZ31,KE32,ID45,ID47-49,ID51-52|PE9-10,BR11-17,AO27,CD28-30,TZ31-32,ID46-47,ID52,PG53-54|PE9-10,BR11-17,AO27-28,CD29-30,TZ31-32,ID48-49,PG54|PE10,BO11-12,BR13-16,AO27-28,ZM29-30,MW31,MZ32,MG34,AU50-51,AU53|BO11-12,BR13-16,NA27-28,BW29,ZW30,MZ31,MG34,AU49-54|CL11,AR12,PY13,BR14-16,NA28,BW29,ZW30,MZ31,MG34,AU48-54|CL11,AR12-13,BR14-15,NA28,ZA29-30,MZ31,AU48-55|CL10,AR11-13,BR14,ZA28-30,AU48-55|CL10,AR11-12,UY13,ZA28-29,AU48,AU52-54|CL10,AR11-12,AU53-54,NZ60|CL10,AR11,AU54,NZ59|CL10,AR11,NZ58|CL11,AR12|AR13';
+// Countries too small to fill a square, as column.row. One appears only once you've
+// watched something from there, in place of the sea or neighbour it sits on.
+const WORLD_SMALL='NL26.6,LU26.6,LI27.7,MC26.8,AD25.8,SM27.8,VA27.8,SI27.7,HR28.7,SK28.6,MD30.7,ME28.8,XK29.8,MK29.8,AL29.8,MT27.10,AM34.9,LB32.10,IL32.11,PS32.11,KW34.11,BH35.12,QA35.12,BT43.12,HK47.13,MO47.13,SG45.18,BN47.17,TL50.21,MV39.18,BZ7.14,SV7.15,PR11.14,LC12.15,BB13.15,TT12.16,CV20.15,GM21.15,GW22.16,SL22.16,DJ33.16,ER32.15,GQ27.18,BI31.19,RW31.19,LS30.26,SZ31.25,MU36.24,FJ60.23,AG12.14,AW11.15,BM12.10,CW11.16,DM12.15,GD12.16,KN12.14,VC12.15,GP12.14,MQ12.15,GF14.18,KY8.14,VI12.14,VG12.14,TC10.13,FO24.3,GI23.10,IM24.5,JE24.6,GG24.6,AX28.4,SJ27.0,KM33.22,RE36.24,SC36.20,YT34.22,ST26.18,SH23.23,IO39.20,GU53.15,MP54.15,PW51.17,FM56.17,MH59.17,NR58.19,KI59.18,TV60.21,SB57.21,VU58.23,NC58.24,WS0.22,AS0.22,TO0.24,PF0.23,CK0.24,NU0.23,WF0.22,FK14.31,GS18.32,AQ25.32,CX46.21,CC44.22,NF58.26,PM13.7,AI12.14,MS12.14,SX12.14,MF12.14,BL12.14,BQ11.15';
+const WORLD_WAS={SU:'RU',CS:'CZ',XC:'CZ',YU:'RS',XG:'DE',DD:'DE',AN:'NL',ZR:'CD',BU:'MM',XI:'GB'};   // countries that made films and are gone
 const WRAP_WORLD_KNOWN=.6; // share of films with a known country before the map is drawn
 function filmWorld(id){
   const hit=id?idIndex().get(id):null; if(!hit) return null;
@@ -8989,9 +9152,31 @@ function wrappedWorld(s,films){
   if(known<WRAP_MIN||known<films.length*WRAP_WORLD_KNOWN||list.length<2) return null;
   return {list,known,langs:Object.entries(langs).sort((a,b)=>(b[1]-a[1])||(a[0]<b[0]?-1:1)).map(([code,n])=>({code,n})),other:Object.entries(langs).reduce((a,[l,n])=>a+(l==='en'?0:n),0)};
 }
+// Which country each square shows, given the ones watched: every one of those that has
+// a place on the map gets at least one square
+function worldSquares(codes){
+  const at=new Map(), size={}, lit=new Set(codes), put=(k,c)=>{ const o=at.get(k); if(o) size[o]--; at.set(k,c); size[c]=(size[c]||0)+1; };
+  WORLD_LAND.split('|').forEach((row,y)=>row.split(',').forEach(e=>{ const [a,b]=e.slice(2).split('-'); for(let x=+a;x<=+(b||a);x++) put(x+'.'+y,e.slice(0,2)); }));
+  for(const e of WORLD_SMALL.split(',')){
+    const c=e.slice(0,2); if(!lit.has(c)) continue;
+    const [x,y]=e.slice(2).split('.').map(Number); let best=null;
+    // Its own square, or the nearest that isn't all another watched country has
+    for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){
+      const k=(x+dx)+'.'+(y+dy), o=at.get(k), d=dx*dx+dy*dy+(o?0:.5);
+      if(x+dx<0||x+dx>60||y+dy<0||y+dy>32||(o&&lit.has(o)&&size[o]<2)) continue;
+      if(!best||d<best.d) best={k,d};
+    }
+    if(best) put(best.k,c);
+  }
+  return at;
+}
 function worldMap(list){
-  const n=Object.fromEntries(list.map(x=>[x.code,x.n])), order=Object.fromEntries(list.map((x,i)=>[x.code,i])), max=list[0].n;
-  return `<svg class="wr-map" viewBox="0 0 280 210" aria-hidden="true">${WORLD_TILES.split('|').map((r,y)=>r.split(',').map((c,x)=>c?`<rect x="${x*10+.7}" y="${y*10+.7}" width="8.6" height="8.6" rx="1.4"${n[c]?` class="on" style="--o:${(.72+.28*Math.sqrt(n[c]/max)).toFixed(2)};animation-delay:${(.5+order[c]*Math.min(.16,3/list.length)).toFixed(2)}s"`:''}/>`:'').join('')).join('')}</svg>`;
+  const by={}, max=list[0].n;
+  for(const [k,c] of worldSquares(list.map(x=>x.code))) (by[c]||(by[c]=[])).push(k.split('.').map(Number));
+  const draw=(l,s)=>l.map(([x,y])=>`M${(x*5+2.5-s/2).toFixed(2)} ${(y*5+2.5-s/2).toFixed(2)}h${s}v${s}h-${s}z`).join('');
+  const lit=new Set(list.map(x=>x.code)), rest=Object.keys(by).filter(c=>!lit.has(c)).flatMap(c=>by[c]);
+  // A country of a square or two is drawn a little larger, or it's lost beside the big ones
+  return `<svg class="wr-map" viewBox="0 0 305 165" aria-hidden="true"><path d="${draw(rest,4.2)}"/>${list.map((x,i)=>by[x.code]?`<path class="on" data-c="${x.code}" style="--o:${(.55+.45*Math.sqrt(x.n/max)).toFixed(2)};animation-delay:${(.5+i*Math.min(.16,3/list.length)).toFixed(2)}s" d="${draw(by[x.code],by[x.code].length<3?5.6:4.2)}"/>`:'').join('')}</svg>`;
 }
 function worldSlide(s,add,n){
   const w=s.world; if(!w) return;
@@ -10093,17 +10278,54 @@ function initApp(){
 
 // The database files are fourteen megabytes. A service worker serves them from the browser's
 // cache and refreshes it in the background, so a repeat visit paints at once and
-// a rebuilt database shows up on the visit after it lands. Same-origin only, and
+// a rebuilt database takes over a few seconds in (see useNewDB). Same-origin only, and
 // skipped where service workers are unavailable (file://, private windows).
 function registerDBCache(){
   try{
     if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol)) return;
     navigator.serviceWorker.register('sw.js').catch(()=>{});
-    navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='db-updated') offerDBReload(); });
+    navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='db-updated') newDBSoon(1000); });
   }catch(e){}
 }
-// The worker serves the cached database and refreshes it behind the page, so a
-// rebuilt one (new films, posters) is on the device but not in use until a reload.
+// The worker serves the cached database and refreshes it behind the page, so a rebuilt
+// one is on the device while the page still runs on the old. It used to wait for a
+// reload, behind a notice that Wrapped covered: the week countries arrived, its map
+// seemed to be missing. Now the page switches over by itself, once nothing is halfway
+// through that a redraw would disturb. The worker announces each of the two files as it
+// lands; a pair from different builds is left for the second announcement.
+const DB_CACHE='cmr-db-v2';   // sw.js's CACHE
+let _newDBTimer=null;
+function newDBSoon(ms){ clearTimeout(_newDBTimer); _newDBTimer=setTimeout(useNewDB,ms); }
+function dbInUse(){
+  const a=document.activeElement, on=id=>{ const p=document.getElementById(id); return !!p&&p.classList.contains('active'); };
+  return !_coreDone||!_tailDone||!!_wrap||on('page-processing')||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+async function useNewDB(){
+  if(dbInUse()){ newDBSoon(1000); return false; }
+  try{
+    const c=await caches.open(DB_CACHE), [core,tail]=await Promise.all(['film-db-core.js','film-db-tail.js'].map(async f=>{ const r=await c.match(f); return r?r.text():''; }));
+    const db=readDBFiles(core,tail);
+    if(!db) return false;
+    if(dbInUse()){ newDBSoon(1000); return false; }   // something was opened while the files were read
+    for(const k in FILM_DB) delete FILM_DB[k];
+    for(const part of [db.core,db.tail]) for(const k in part) FILM_DB[k]=part[k];
+    window.FILM_DB_META=db.meta;
+    dbGrew();
+    showToast('The film database just updated');
+    if(STATE._films) rematchMisses();   // films it lacked last week may be in it now, and it says how many
+    return true;
+  }catch(e){ console.warn('New database not used',e); offerDBReload(); return false; }
+}
+// The two files as build-db.js writes them, read as data. Null unless they're one build.
+function readDBFiles(core,tail){
+  const body=(t,name)=>{ const i=t.indexOf(`window.${name} = {`); return i<0?null:JSON.parse(t.slice(t.indexOf('{',i),t.lastIndexOf('}')+1)); };
+  const m=core.match(/window\.FILM_DB_META = (\{.*?\});/); if(!m) return null;
+  const meta=JSON.parse(m[1].replace(/([{,]\s*)(\w+):/g,'$1"$2":')), built=t=>(t.slice(0,600).match(/Built: ([\d-]+)/)||[])[1];
+  if(built(core)!==built(tail)||!tail.slice(0,600).includes(`films ${meta.core+1} to ${meta.count} `)) return null;
+  const out={meta,core:body(core,'FILM_DB'),tail:body(tail,'FILM_DB_TAIL')};
+  return out.core&&out.tail?out:null;
+}
+// If that fails, a reload still brings it in
 function offerDBReload(){
   if(document.getElementById('db-reload')) return;
   const el=document.createElement('div');
